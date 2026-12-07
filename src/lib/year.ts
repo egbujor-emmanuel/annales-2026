@@ -25,6 +25,12 @@ export interface YearSummary {
   longestDayStreak: number
   longestFailStreak: FailStreak | null
   sitesByActivity: { siteId: string; count: number }[]
+  /** Sum of live `deploy_time` (seconds); null when Netlify reported none. */
+  buildSeconds: number | null
+  /** Deploys made by Netlify Agent Runners. */
+  agentDeploys: number
+  /** How deploys were triggered (`deploy_source`), largest first. Unknown sources are counted as 'unknown'. */
+  sources: { source: string; count: number }[]
 }
 
 /** Local wall-clock date for a timestamp, given the visitor's UTC offset in minutes (east positive). */
@@ -82,6 +88,9 @@ export function summarizeYear(all: Deploy[], year: number, offsetMinutes: number
   const siteCounts = new Map<string, number>()
   const dayKeys: number[] = []
   let night = 0
+  let buildSeconds: number | null = null
+  let agentDeploys = 0
+  const sourceCounts = new Map<string, number>()
 
   for (const d of deploys) {
     const local = localDate(d.created_at, offsetMinutes)
@@ -90,6 +99,10 @@ export function summarizeYear(all: Deploy[], year: number, offsetMinutes: number
     if (hour >= NIGHT_START_HOUR && hour < NIGHT_END_HOUR) night += 1
     dayKeys.push(Math.floor(local.getTime() / DAY_MS))
     siteCounts.set(d.site_id, (siteCounts.get(d.site_id) ?? 0) + 1)
+    if (Number.isInteger(d.deploy_time) && (d.deploy_time as number) >= 0) buildSeconds = (buildSeconds ?? 0) + (d.deploy_time as number)
+    if (d.agent_runner_id) agentDeploys += 1
+    const source = d.deploy_source || 'unknown'
+    sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1)
   }
 
   const maxCount = Math.max(0, ...monthCounts)
@@ -109,5 +122,8 @@ export function summarizeYear(all: Deploy[], year: number, offsetMinutes: number
     sitesByActivity: [...siteCounts.entries()]
       .map(([siteId, count]) => ({ siteId, count }))
       .sort((a, b) => b.count - a.count || a.siteId.localeCompare(b.siteId)),
+    buildSeconds,
+    agentDeploys,
+    sources: [...sourceCounts.entries()].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count || a.source.localeCompare(b.source)),
   }
 }

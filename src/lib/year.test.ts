@@ -120,3 +120,31 @@ describe('summarizeYear', () => {
     expect(s.longestFailStreak).toBeNull()
   })
 })
+
+describe('live-only deploy fields', () => {
+  const base = {
+    id: 'x', site_id: 's', state: 'ready', context: 'production', published_at: null, title: null, error_message: null,
+    screenshot_url: null, branch: null, commit_ref: null, framework: null, deploy_ssl_url: null,
+  }
+
+  it('sums build seconds, counts agent deploys and groups sources', () => {
+    const s = summarizeYear(
+      [
+        { ...base, id: '1', created_at: '2026-02-01T10:00:00Z', deploy_time: 40, deploy_source: 'github' },
+        { ...base, id: '2', created_at: '2026-02-02T10:00:00Z', deploy_time: 20, deploy_source: 'cli', agent_runner_id: 'ar1' },
+        { ...base, id: '3', created_at: '2026-02-03T10:00:00Z', deploy_time: null, deploy_source: 'github' },
+        { ...base, id: '4', created_at: '2026-02-04T10:00:00Z' },
+      ],
+      2026,
+      0,
+    )
+    expect(s.buildSeconds).toBe(60)
+    expect(s.agentDeploys).toBe(1)
+    expect(s.sources).toEqual([{ source: 'github', count: 2 }, { source: 'cli', count: 1 }, { source: 'unknown', count: 1 }])
+  })
+
+  it('reports unknown build time as null, not zero', () => {
+    const s = summarizeYear([{ ...base, created_at: '2026-02-01T10:00:00Z' }], 2026, 0)
+    expect(s.buildSeconds).toBeNull()
+  })
+})

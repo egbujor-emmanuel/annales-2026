@@ -1,4 +1,4 @@
-import type { Account, Deploy, Site } from './types'
+import type { Account, Deploy, Member, Site } from './types'
 
 export const API_ORIGIN = 'https://api.netlify.com'
 const HEADROOM = 0.1
@@ -117,4 +117,8 @@ export async function listDeploysSince(siteId: string, sinceIso: string, token: 
   const url = `${API_ORIGIN}/api/v1/sites/${encodeURIComponent(siteId)}/deploys?per_page=${PER_PAGE}`
   const all = await collectAll<Deploy>(url, token, opts, (page) => page.some((d) => Date.parse(d.created_at) < since))
   return all.filter((d) => Date.parse(d.created_at) >= since)
+}
+
+export function listMembers(accountSlug: string, token: string, opts: NetlifyClientOptions = {}): Promise<Member[]> {
+  return collectAll<Member>(`${API_ORIGIN}/api/v1/${encodeURIComponent(accountSlug)}/members`, token, opts)
 }

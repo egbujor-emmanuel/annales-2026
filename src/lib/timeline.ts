@@ -21,11 +21,11 @@ export function coatsFrom(deploys: readonly Deploy[], opts: { productionOnly: bo
       id: d.id,
       siteId: d.site_id,
       createdAt: d.created_at,
-      title: d.title,
+      title: d.title || d.commit_message || null,
       state: d.state,
       context: d.context,
       screenshot: d.screenshot_url as string,
-      permalink: d.deploy_ssl_url,
+      permalink: d.links?.permalink ?? d.deploy_ssl_url,
     }))
 }
 
@@ -46,4 +46,50 @@ export function yearFraction(iso: string, year: number): number {
   const start = Date.UTC(year, 0, 1)
   const end = Date.UTC(year + 1, 0, 1)
   return Math.min(1, Math.max(0, (Date.parse(iso) - start) / (end - start)))
+}
+
+const DAY = 86_400_000
+const ZOOM_BELOW_DAYS = 45
+
+export interface Domain {
+  start: number
+  end: number
+  unit: 'month' | 'day'
+}
+
+/**
+ * The span the ruler shows: the whole year, or, when every deploy falls within 45 days,
+ * just those days (whole days, at least a week), so a young history isn't squeezed into one sliver.
+ */
+export function rulerDomain(isoList: readonly string[], year: number): Domain {
+  const yearStart = Date.UTC(year, 0, 1)
+  const yearEnd = Date.UTC(year + 1, 0, 1)
+  const times = isoList.map((iso) => Date.parse(iso)).filter((t) => t >= yearStart && t < yearEnd)
+  if (times.length === 0) return { start: yearStart, end: yearEnd, unit: 'month' }
+  const first = Math.floor(Math.min(...times) / DAY) * DAY
+  const last = Math.floor(Math.max(...times) / DAY) * DAY + DAY
+  if (last - first >= ZOOM_BELOW_DAYS * DAY) return { start: yearStart, end: yearEnd, unit: 'month' }
+  const minSpan = 7 * DAY
+  return { start: Math.max(yearStart, last - Math.max(minSpan, last - first)), end: last, unit: 'day' }
+}
+
+export function fractionIn(iso: string, d: Domain): number {
+  return Math.min(1, Math.max(0, (Date.parse(iso) - d.start) / (d.end - d.start)))
+}
+
+/** Axis labels as [fraction, label] pairs: month starts, or up to `maxDays` evenly spaced day starts. */
+export function axisLabels(d: Domain, monthLabel: (m: number) => string, maxDays = 8): [number, string][] {
+  if (d.unit === 'month') {
+    const year = new Date(d.start).getUTCFullYear()
+    return Array.from({ length: 12 }, (_, m) => [(Date.UTC(year, m, 1) - d.start) / (d.end - d.start), monthLabel(m)])
+  }
+  const days = Math.round((d.end - d.start) / DAY)
+  const step = Math.max(1, Math.ceil(days / maxDays))
+  const out: [number, string][] = []
+  for (let i = 0; i < days; i += step) {
+    const t = d.start + i * DAY
+    const date = new Date(t)
+    out.push([(t - d.start) / (d.end - d.start), `${date.getUTCDate()} ${monthLabel(date.getUTCMonth())}`])
+  }
+  return out
 }

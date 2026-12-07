@@ -111,6 +111,19 @@ describe('classify', () => {
   })
 })
 
+describe('model failures', () => {
+  const broken: AiClient = {
+    classify: async () => Promise.reject(new Error('403 gateway')),
+    explain: async () => Promise.reject(new Error('403 gateway')),
+  }
+
+  it('falls back to rules and says paused, recording no spend', async () => {
+    expect(await classifyTitles(db, broken, ['fix: a', 'Homepage gallery'])).toEqual({ labels: ['fix', 'other'], source: 'paused' })
+    expect(await explainChange(db, broken, 'https://d33wubrfki0l68.cloudfront.net/a.webp', 'https://d33wubrfki0l68.cloudfront.net/b.webp')).toEqual({ line: null, source: 'paused' })
+    expect(await spentMicroUsd(db)).toBe(0)
+  })
+})
+
 describe('explain', () => {
   const a = 'https://d33wubrfki0l68.cloudfront.net/a.webp'
   const b = 'https://d33wubrfki0l68.cloudfront.net/b.webp'

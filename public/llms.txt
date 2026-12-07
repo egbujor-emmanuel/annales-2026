@@ -1,0 +1,25 @@
+# Annales
+
+> Netlify kept every version of everything you shipped this year. Annales plays it back: a year in review built from a builder's real Netlify deploy history.
+
+Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays in the browser), reads their teams, sites and this year's deploys from api.netlify.com, and turns them into a scroll-driven film.
+
+## What it does
+- Time-lapse: the busiest site repainted deploy by deploy from Netlify's own deploy screenshots.
+- Redesigns: a deterministic perceptual diff (Web Worker, 48x30 grayscale, block means + tone histogram distance) finds the biggest visual changes; a vision model (gpt-5.4-nano via Netlify AI Gateway) writes one sentence per change. Each deploy's permanent address opens the site as it was.
+- What you shipped: deploy titles sorted by rules first, then by AI in one cached batch; busiest month, night deploys, build time, Agent Runner deploys.
+- The hard ones: failed builds grouped by cause (cancelled builds excluded), longest failure streak.
+- Among everyone: opt-in cohort percentiles from Netlify Database, shown only when n >= 20.
+- Records: opt-in public pages at /r/<id> with aggregates only.
+
+## Netlify primitives
+- Netlify Database: cohort_entries, ai_cache, shares, spend_ledger (migrations in netlify/database/migrations).
+- AI Gateway: typed classification and vision explanations, cached by content hash, capped by a spend ledger.
+- Functions: /api/cohort, /api/classify, /api/explain, /api/share, /api/health, with per-IP rate limits.
+
+## Pages
+- /: the board playing Annales's own build history
+- /year: the film (requires Netlify sign-in)
+- /judges: a five-minute path
+- /how: mechanism, privacy and AI use
+- /api/health: mode and AI spend against its ceiling

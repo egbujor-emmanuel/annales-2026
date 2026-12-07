@@ -11,14 +11,15 @@ describe('chronicle', () => {
   })
 
   it('writes entries in the chronicle voice, never inventing a title', () => {
-    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: 'New pricing page\n\nbody', state: 'ready', context: 'production' }, 0)).toBe(
+    expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: 'New pricing page\n\nbody', state: 'ready', context: 'production' }, 0)).toBe(
       'On 14 March you shipped “New pricing page”.',
     )
-    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0)).toBe(
+    expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0)).toBe(
       'On 14 March you previewed a new version.',
     )
-    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: 'x', state: 'error', context: 'production' }, 0)).toBe('On 14 March “x” failed to build.')
-    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: '  ', state: 'error', context: 'production' }, 0)).toBe('On 14 March a build failed.')
+    expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: 'x', state: 'error', context: 'production' }, 0)).toBe('On 14 March “x” failed to build.')
+    expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: '  ', state: 'error', context: 'production' }, 0)).toBe('On 14 March a build failed.')
+    expect(entryFor({ createdAt: '2026-12-09T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0, 'we')).toBe('On 9 December we previewed a new version.')
   })
 
   it('caps long titles and pluralises', () => {

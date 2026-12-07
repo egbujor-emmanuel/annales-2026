@@ -69,7 +69,14 @@ export async function classifyTitles(db: Db, ai: AiClient | null, titles: string
     if (!ai || !(await canSpend(db))) {
       return { labels: pre.map((l) => l ?? 'other'), source: 'paused' }
     }
-    const { labels, usage } = await ai.classify(unknown)
+    let result: Awaited<ReturnType<AiClient['classify']>>
+    try {
+      result = await ai.classify(unknown)
+    } catch (error: unknown) {
+      console.error('classify_ai_failed', error instanceof Error ? error.message : 'unknown')
+      return { labels: pre.map((l) => l ?? 'other'), source: 'paused' }
+    }
+    const { labels, usage } = result
     await record(db, 'classify', MODEL, usage.inputTokens, usage.outputTokens)
     byTitle = Object.fromEntries(unknown.map((t, i) => [t, labels[i]]))
     await writeCache(db, key, 'classify', byTitle)
@@ -83,7 +90,14 @@ export async function explainChange(db: Db, ai: AiClient | null, before: string,
   const cached = await readCache<{ line: string }>(db, key)
   if (cached) return { line: cached.line, source: 'cache' }
   if (!ai || !(await canSpend(db))) return { line: null, source: 'paused' }
-  const { line, usage } = await ai.explain(before, after)
+  let result: Awaited<ReturnType<AiClient['explain']>>
+  try {
+    result = await ai.explain(before, after)
+  } catch (error: unknown) {
+    console.error('explain_ai_failed', error instanceof Error ? error.message : 'unknown')
+    return { line: null, source: 'paused' }
+  }
+  const { line, usage } = result
   await record(db, 'explain', MODEL, usage.inputTokens, usage.outputTokens)
   await writeCache(db, key, 'explain', { line })
   return { line, source: 'ai' }

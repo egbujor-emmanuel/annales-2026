@@ -27,12 +27,16 @@ export function cleanTitle(title: string | null): string | null {
 }
 
 /** The chronicle entry for one coat on the board. */
-export function entryFor(d: { created_at: string; title: string | null; state: string; context: string }, offsetMinutes: number): string {
-  const when = dayMonth(d.created_at, offsetMinutes)
+export function entryFor(
+  d: { createdAt: string; title: string | null; state: string; context: string },
+  offsetMinutes: number,
+  who: 'you' | 'we' = 'you',
+): string {
+  const when = dayMonth(d.createdAt, offsetMinutes)
   const title = cleanTitle(d.title)
   if (d.state === 'error') return title ? `On ${when} “${title}” failed to build.` : `On ${when} a build failed.`
   const what = d.context === 'production' ? 'shipped' : 'previewed'
-  return title ? `On ${when} you ${what} “${title}”.` : `On ${when} you ${what} a new version.`
+  return title ? `On ${when} ${who} ${what} “${title}”.` : `On ${when} ${who} ${what} a new version.`
 }
 
 /** "ahead of 71% of 143 builders" or "143 builders so far" when the cohort is too small for a percentile. */

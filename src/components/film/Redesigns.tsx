@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react'
+import type { RedesignState } from '../../hooks/useRedesigns'
+import { callApi } from '../../lib/apiClient'
+import { dayMonth, plural } from '../../lib/chronicle'
+import { explainResponse, type ExplainResponse } from '../../lib/contract'
+import type { Coat } from '../../lib/timeline'
+import { Link } from '../../router'
+import { Chapter } from './Chapter'
+
+interface RedesignsProps {
+  siteName: string
+  coats: readonly Coat[]
+  state: RedesignState
+  offsetMinutes: number
+  onLines?: (lines: Record<string, string | null>) => void
+}
+
+type Line = { status: 'loading' } | { status: 'done'; res: ExplainResponse } | { status: 'failed' }
+
+function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { before: Coat; after: Coat; rank: number; offsetMinutes: number; siteName: string; onLine: (id: string, line: string | null) => void }) {
+  const [line, setLine] = useState<Line>({ status: 'loading' })
+  useEffect(() => {
+    let live = true
+    callApi('/api/explain', explainResponse, { before: before.screenshot, after: after.screenshot }).then((r) => {
+      if (!live) return
+      setLine(r.ok ? { status: 'done', res: r.data } : { status: 'failed' })
+      onLine(after.id, r.ok ? r.data.line : null)
+    })
+    return () => {
+      live = false
+    }
+  }, [before.screenshot, after.screenshot, after.id, onLine])
+
+  const when = dayMonth(after.createdAt, offsetMinutes)
+  const lead = rank === 0 ? `On ${when} ${siteName} changed the most.` : `On ${when} it changed again.`
+  return (
+    <li className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-12">
+      <div className="grid grid-cols-2 gap-4 md:col-span-8">
+        {[before, after].map((c, i) => (
+          <figure key={c.id}>
+            <div className="board">
+              <img src={c.screenshot} alt={`${siteName} ${i === 0 ? 'before' : 'after'}, ${dayMonth(c.createdAt, offsetMinutes)}`} width={960} height={600} loading="lazy" decoding="async" crossOrigin="anonymous" />
+            </div>
+            <figcaption className="mt-4 text-cap text-cinis">
+              {i === 0 ? 'Before' : 'After'}, {dayMonth(c.createdAt, offsetMinutes)}
+              {c.permalink && (
+                <>
+                  {' '}
+                  <a className="link" href={c.permalink} target="_blank" rel="noopener noreferrer">
+                    Open it
+                  </a>
+                </>
+              )}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="md:col-span-4">
+        <p className="entry">{lead}</p>
+        <p className="mt-4 measure">
+          {line.status === 'loading' && <span className="text-cinis">Reading both screenshots…</span>}
+          {line.status === 'done' && line.res.line && (
+            <>
+              {line.res.line}{' '}
+              <Link href="/how#ai" className="ai-mark link">
+                Written by AI
+              </Link>
+            </>
+          )}
+          {((line.status === 'done' && !line.res.line) || line.status === 'failed') && (
+            <span className="text-cinis">The written explanation is paused right now; the change above was found by comparing pixels.</span>
+          )}
+        </p>
+      </div>
+    </li>
+  )
+}
+
+/** The biggest visual changes, found deterministically in the browser; the model only describes them. */
+export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: RedesignsProps) {
+  const [lines, setLines] = useState<Record<string, string | null>>({})
+  const onLine = useState(() => (id: string, line: string | null) => setLines((prev) => ({ ...prev, [id]: line })))[0]
+  useEffect(() => onLines?.(lines), [lines, onLines])
+  const byId = new Map(coats.map((c) => [c.id, c]))
+
+  return (
+    <Chapter id="redesigns" title="The redesigns">
+      {state.status === 'reading' && (
+        <p className="mt-4 text-cinis" role="status">
+          Comparing screenshots in your browser: {state.done} of {state.total}.
+        </p>
+      )}
+      {state.status === 'unsupported' && <p className="mt-4 text-cinis">This browser can’t compare screenshots. Try a current Chrome, Edge, Firefox or Safari.</p>}
+      {state.status === 'done' && state.redesigns.length === 0 && (
+        <p className="mt-4 measure text-cinis">
+          {siteName} kept its look all year: no two consecutive versions differ enough to count as a redesign ({plural(state.compared, 'screenshot')} compared).
+        </p>
+      )}
+      {state.status === 'done' && state.redesigns.length > 0 && (
+        <>
+          <p className="mt-4 measure text-cinis">
+            Annales compared {plural(state.compared, 'screenshot')} pixel by pixel and kept the {plural(state.redesigns.length, 'change')} that moved the most.
+          </p>
+          <ol className="mt-12 space-y-20">
+            {state.redesigns.map((r, i) => {
+              const before = byId.get(r.beforeId)
+              const after = byId.get(r.afterId)
+              return before && after ? <Moment key={r.afterId} before={before} after={after} rank={i} offsetMinutes={offsetMinutes} siteName={siteName} onLine={onLine} /> : null
+            })}
+          </ol>
+        </>
+      )}
+    </Chapter>
+  )
+}

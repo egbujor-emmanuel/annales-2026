@@ -1,0 +1,50 @@
+import { Masthead } from '../components/Masthead'
+import { Link } from '../router'
+import { SignInButton } from './Home'
+
+const STEPS: [string, string][] = [
+  ['0:00', 'Open the start page. The board is already playing Annales’s own build history, read from Netlify: every coat is a real deploy screenshot.'],
+  ['0:30', 'Sign in with your Netlify account. Netlify asks for permission; the token comes back to this browser tab only.'],
+  ['1:00', 'Watch your year load site by site, then scroll. The board repaints your busiest site through the year, one deploy per coat.'],
+  ['2:00', 'The redesigns: Annales compared every screenshot pair in your browser and stopped on the biggest changes. A model describes each one in a sentence. Open any version: Netlify still serves it.'],
+  ['3:00', 'What you shipped and the hard ones: deploy titles sorted by rules and AI, failed builds grouped by cause, the longest losing streak.'],
+  ['4:00', 'Add your counts to the cohort and see where your year sits, with n shown. Publish a record page and open it in a private window.'],
+]
+
+export default function Judges() {
+  return (
+    <div className="min-h-dvh">
+      <Masthead />
+      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-12 sm:px-8">
+        <h1 className="text-h2 font-semibold tracking-[-0.01em]">Judges, start here</h1>
+        <p className="measure mt-5 text-cinis">
+          Annales works on any Netlify account with deploys this year, including yours. Nothing to install and no test account: your own history is the demo.
+        </p>
+        <div className="mt-8">
+          <SignInButton label="Sign in with your Netlify account" />
+        </div>
+        <h2 className="mt-16 text-body font-semibold">A five-minute path</h2>
+        <ol className="mt-6 max-w-[52rem] space-y-5">
+          {STEPS.map(([t, text]) => (
+            <li key={t} className="grid grid-cols-[4rem_1fr] gap-4">
+              <span className="num text-cinis">{t}</span>
+              <span className="measure">{text}</span>
+            </li>
+          ))}
+        </ol>
+        <h2 className="mt-16 text-body font-semibold">What’s real</h2>
+        <ul className="measure mt-4 list-disc space-y-2 pl-5">
+          <li>Every number comes from your Netlify account, computed in your browser. Unknown values show as a dash, never a guess.</li>
+          <li>Redesigns are found by a deterministic pixel comparison. The AI only writes the sentence, and every AI sentence is marked.</li>
+          <li>Percentiles appear only once 20 builders have joined; until then you see the count.</li>
+          <li>
+            The token never reaches our functions; they refuse any request carrying one. <Link href="/how" className="link">How it works</Link>
+          </li>
+        </ul>
+        <p className="mt-10 text-cap text-cinis">
+          No deploys this year? The <Link href="/" className="link">start page</Link> plays our own build history, and any published record page opens for anyone with its link.
+        </p>
+      </main>
+    </div>
+  )
+}

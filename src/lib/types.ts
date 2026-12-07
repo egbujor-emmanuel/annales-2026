@@ -1,4 +1,7 @@
-/** Fields we read from the Netlify deploy object (swagger `deploy`, verified 2026-12-07). */
+/**
+ * Fields we read from the Netlify deploy object. Verified on live objects 2026-12-07; the fields marked
+ * "live" exist on the API response but are missing from swagger.yml.
+ */
 export interface Deploy {
   id: string
   site_id: string
@@ -13,6 +16,19 @@ export interface Deploy {
   commit_ref: string | null
   framework: string | null
   deploy_ssl_url: string | null
+  user_id?: string | null
+  /** live: build duration in whole seconds */
+  deploy_time?: number | null
+  /** live: git committer name for git-triggered builds */
+  committer?: string | null
+  /** live: set when a Netlify Agent Runner made the deploy */
+  agent_runner_id?: string | null
+  /** live: 'cli', 'github', 'gitlab', 'api', … */
+  deploy_source?: string | null
+  /** live: the commit message, when title is empty */
+  commit_message?: string | null
+  /** live: permanent URL of this exact deploy */
+  links?: { permalink?: string | null } | null
 }
 
 export interface Site {
@@ -32,6 +48,14 @@ export interface Account {
   name: string
   slug: string
   type_name: string | null
+}
+
+/** live: team member; `user_id` (not `id`) is what deploys reference. */
+export interface Member {
+  id: string
+  user_id: string | null
+  full_name: string | null
+  role: string | null
 }
 
 export type TitleLabel = 'feature' | 'fix' | 'content' | 'chore' | 'dependency' | 'revert' | 'merge' | 'other'
