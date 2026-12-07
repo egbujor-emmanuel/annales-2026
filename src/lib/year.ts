@@ -1,3 +1,4 @@
+import { isCancelled, isFailure } from './failures'
 import type { Deploy } from './types'
 
 const NIGHT_START_HOUR = 0
@@ -50,7 +51,8 @@ function longestFailStreak(deploys: Deploy[]): FailStreak | null {
       }
     }
     for (const d of sorted) {
-      if (d.state === 'error') {
+      if (isCancelled(d)) continue
+      if (isFailure(d)) {
         run = [...run, d]
       } else {
         consider(d.state === 'ready')
@@ -98,7 +100,7 @@ export function summarizeYear(all: Deploy[], year: number, offsetMinutes: number
     total: deploys.length,
     production: deploys.filter((d) => d.context === 'production').length,
     previews: deploys.filter((d) => d.context === 'deploy-preview' || d.context === 'branch-deploy').length,
-    failed: deploys.filter((d) => d.state === 'error').length,
+    failed: deploys.filter(isFailure).length,
     busiestMonth,
     nightDeploys: night,
     activeDays: new Set(dayKeys).size,

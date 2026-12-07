@@ -12,3 +12,9 @@ export function percentileRank(value: number, cohort: readonly number[]): Percen
   const below = cohort.filter((v) => v < value).length
   return { kind: 'percentile', value: Math.min(MAX_SHOWN, Math.floor((below / n) * 100)), n }
 }
+
+/** Same rule as percentileRank, from counts the database already aggregated. */
+export function percentileFromCounts(below: number, n: number): PercentileResult {
+  if (n < MIN_COHORT) return { kind: 'too_few', n, needed: MIN_COHORT }
+  return { kind: 'percentile', value: Math.min(MAX_SHOWN, Math.floor((below / n) * 100)), n }
+}

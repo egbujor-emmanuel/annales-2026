@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { cleanTitle, cohortLine, dayMonth, entryFor, monthName, plural, shortMonth } from './chronicle'
+
+describe('chronicle', () => {
+  it('dates in the visitor’s local calendar', () => {
+    expect(dayMonth('2026-03-14T23:30:00Z', 0)).toBe('14 March')
+    expect(dayMonth('2026-03-14T23:30:00Z', 60)).toBe('15 March')
+    expect(monthName(11)).toBe('December')
+    expect(shortMonth(0)).toBe('Jan')
+    expect(monthName(12)).toBe('—')
+  })
+
+  it('writes entries in the chronicle voice, never inventing a title', () => {
+    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: 'New pricing page\n\nbody', state: 'ready', context: 'production' }, 0)).toBe(
+      'On 14 March you shipped “New pricing page”.',
+    )
+    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0)).toBe(
+      'On 14 March you previewed a new version.',
+    )
+    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: 'x', state: 'error', context: 'production' }, 0)).toBe('On 14 March “x” failed to build.')
+    expect(entryFor({ created_at: '2026-03-14T10:00:00Z', title: '  ', state: 'error', context: 'production' }, 0)).toBe('On 14 March a build failed.')
+  })
+
+  it('caps long titles and pluralises', () => {
+    expect(cleanTitle('a'.repeat(120))).toHaveLength(90)
+    expect(plural(1, 'deploy')).toBe('1 deploy')
+    expect(plural(1412, 'deploy')).toBe('1,412 deploys')
+  })
+
+  it('shows n with every cohort comparison', () => {
+    expect(cohortLine({ kind: 'percentile', value: 71, n: 143 })).toBe('ahead of 71% of 143 builders')
+    expect(cohortLine({ kind: 'too_few', n: 3, needed: 20 })).toBe('3 builders so far; percentiles start at 20')
+  })
+})

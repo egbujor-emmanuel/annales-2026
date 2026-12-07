@@ -1,0 +1,92 @@
+import { NetlifyApiError, listAccounts, listDeploysSince, listSites, type NetlifyClientOptions } from './netlifyApi'
+import type { Account, Deploy, Site } from './types'
+
+export const DEFAULT_MAX_SITES = 24
+const DEFAULT_CONCURRENCY = 2
+
+export interface SiteYear {
+  site: Site
+  /** In-year deploys, newest first as the API returns them. */
+  deploys: Deploy[]
+}
+
+export interface LoadState {
+  phase: 'accounts' | 'sites' | 'deploys' | 'done'
+  accounts: Account[]
+  /** Every site the token can see. */
+  sitesTotal: number
+  /** Sites touched this year (only these can hold this year's deploys). */
+  sitesActive: number
+  /** How many of the active sites we read (capped for very large accounts). */
+  sitesPlanned: number
+  sitesRead: number
+  /** Sites Netlify wouldn't show us (403) or that vanished while loading (404). */
+  sitesSkipped: number
+  siteYears: SiteYear[]
+}
+
+export interface LoadOptions extends NetlifyClientOptions {
+  maxSites?: number
+  concurrency?: number
+  onProgress?: (state: LoadState) => void
+  signal?: AbortSignal
+}
+
+/** Sites updated since 1 January, most recently updated first. A site untouched all year has no deploys in it. */
+export function activeSites(sites: readonly Site[], year: number): Site[] {
+  const start = Date.UTC(year, 0, 1)
+  return sites
+    .filter((s) => Date.parse(s.updated_at) >= start)
+    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || a.name.localeCompare(b.name))
+}
+
+/** Most deploys first; ties go to the most recently updated site. */
+export function rankSiteYears(list: readonly SiteYear[]): SiteYear[] {
+  return [...list]
+    .filter((s) => s.deploys.length > 0)
+    .sort((a, b) => b.deploys.length - a.deploys.length || Date.parse(b.site.updated_at) - Date.parse(a.site.updated_at))
+}
+
+/**
+ * Reads a visitor's year progressively: accounts, then sites, then each active site's deploys
+ * (two at a time, paced by netlifyGet). Reports after every site so the film can start early.
+ * A 401 stops everything (the sign-in is gone); a 403 or 404 on one site skips only that site.
+ */
+export async function loadYear(token: string, year: number, opts: LoadOptions = {}): Promise<LoadState> {
+  const maxSites = opts.maxSites ?? DEFAULT_MAX_SITES
+  const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY
+  let state: LoadState = { phase: 'accounts', accounts: [], sitesTotal: 0, sitesActive: 0, sitesPlanned: 0, sitesRead: 0, sitesSkipped: 0, siteYears: [] }
+  const emit = (patch: Partial<LoadState>): void => {
+    state = { ...state, ...patch }
+    opts.onProgress?.(state)
+  }
+
+  emit({ accounts: await listAccounts(token, opts) })
+  emit({ phase: 'sites' })
+  const sites = await listSites(token, opts)
+  const active = activeSites(sites, year)
+  const planned = active.slice(0, maxSites)
+  emit({ phase: 'deploys', sitesTotal: sites.length, sitesActive: active.length, sitesPlanned: planned.length })
+
+  const since = new Date(Date.UTC(year, 0, 1)).toISOString()
+  const until = Date.UTC(year + 1, 0, 1)
+  const queue = [...planned]
+  const worker = async (): Promise<void> => {
+    for (let site = queue.shift(); site; site = queue.shift()) {
+      if (opts.signal?.aborted) return
+      try {
+        const deploys = (await listDeploysSince(site.id, since, token, opts)).filter((d) => Date.parse(d.created_at) < until)
+        emit({ sitesRead: state.sitesRead + 1, siteYears: rankSiteYears([...state.siteYears, { site, deploys }]) })
+      } catch (error: unknown) {
+        if (error instanceof NetlifyApiError && (error.status === 403 || error.status === 404)) {
+          emit({ sitesRead: state.sitesRead + 1, sitesSkipped: state.sitesSkipped + 1 })
+          continue
+        }
+        throw error
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, planned.length) }, worker))
+  emit({ phase: 'done' })
+  return state
+}

@@ -1,0 +1,141 @@
+# ANNALES design system
+
+Build to this strictly. When something isn't covered here, choose the quieter option.
+
+## The idea
+
+Every year in Rome, the Pontifex Maximus painted that year's events on a whitened board, the *tabula dealbata*, and hung it outside his house for anyone to read. Each year was painted over with fresh lime, and the older writing showed faintly through.
+
+Netlify works the same way. Every deploy is a fresh coat over the last one, and every earlier version is still there underneath. ANNALES is that board: your site's 2026 deploys, laid one coat over another, with the older coats ghosting through.
+
+## Colour
+
+Lime plaster and carbon ink, with one pigment. Egyptian blue (*caeruleum*) was the only blue the Romans could make. Nothing else is coloured.
+
+| Token | Hex | Role | Contrast |
+|---|---|---|---|
+| `calx` | `#EDEFEA` | Fresh lime plaster: the page | n/a |
+| `calx-old` | `#D9DDD6` | Older coats: the board's rim, recessed wells, track of the year ruler | n/a |
+| `atramentum` | `#000000` | Carbon ink: headings, numbers, primary text, deploy ticks | 18.1 on calx |
+| `cinis` | `#4A504C` | Ash: secondary text, captions, axis text | 7.1 on calx, 6.0 on calx-old |
+| `caeruleum` | `#1D3FA0` | Egyptian blue. Means "now" or "you can act": the current deploy marker, the primary button, links, focus rings | 8.0 on calx; calx on it 8.0 |
+| `sil` | `#7F520E` | Yellow ochre. Means only "this deploy failed": failure ticks, failure counts | ≥ 4.5 on both plasters |
+
+Rules:
+- The ink is true black, not a tinted near-black.
+- No gradients, no grain, no noise, no glassmorphism.
+- Shadows exist only on the board, as plaster thickness: one inset `0 0 0 10px calx-old` rim plus `0 1px 0 rgba(0,0,0,.18)` under it. Nothing else casts a shadow.
+
+## Type
+
+Two families, each with one job.
+
+- **Public Sans Variable** (self-hosted with `@fontsource-variable/public-sans`): headings, numbers, UI, captions. It was drawn for public records (the US Web Design System), and the annales were the original public record. Numbers always use `font-variant-numeric: tabular-nums lining-nums`.
+- **Newsreader Variable**, italic (self-hosted with `@fontsource-variable/newsreader`): only the chronicle entries. These are the one-sentence records written under each moment, such as *On 14 March you rebuilt the home page.* It reads as the written annal, set apart from the data around it.
+
+The CSP is `font-src 'self'`, so fonts must never come from a CDN.
+
+Scale (classic Bringhurst steps, rem at 16px):
+
+| Step | Size | Use |
+|---|---|---|
+| `t-cap` | 0.875rem / 14px, 1.45 | Captions, axis months, deploy meta |
+| `t-body` | 1.0625rem / 17px, 1.55 (sans) or 1.65 (serif) | Body copy |
+| `t-entry` | 1.5rem / 24px, 1.4, Newsreader italic 400 | Chronicle entries |
+| `t-h2` | 2.25rem / 36px, 1.1, weight 600, tracking -0.01em | Chapter headings |
+| `t-num` | clamp(3rem, 7vw, 4.5rem), 1, weight 300, tracking -0.02em | Chapter figures (412 deploys) |
+| `t-year` | clamp(5rem, 16vw, 10rem), 0.9, weight 200, tracking -0.04em | The year on `/year` |
+
+- Sentence case everywhere. Never all caps, never tracked-out labels, no eyebrows above headings.
+- Don't put one word of a heading in a different colour or style.
+- Measure: body text is at most 62ch; chronicle entries at most 34ch.
+- Text is left-aligned and ragged right. Never centred paragraphs, never justified.
+
+## Layout
+
+The board is the only bold thing. Everything around it is quiet, left-aligned, set on a 12-column grid with a 24px gutter (16px on mobile). Maximum width is 1280px.
+
+### `/` (1440)
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Annales                                         How it works  Judges │
+│                                                                      │
+│ ╔══════════════════════════════════════╗   Netlify kept every        │
+│ ║                                      ║   version of everything     │
+│ ║   the board: deploy screenshots      ║   you shipped this year.    │
+│ ║   laid coat over coat, playing       ║   Annales plays it back.    │
+│ ║   through the year by itself         ║                             │
+│ ║   (older coats ghost at 6–14%)       ║   [ Sign in with Netlify ]  │
+│ ║                                      ║                             │
+│ ╚══════════════════════════════════════╝   On 9 December this site   │
+│  Jan Feb Mar … ║║ ║ ║║║ ║  ▲ … Dec          got its first board.     │
+│  year ruler: one tick per deploy,          (chronicle entry for the  │
+│  ▲ marks the coat on show                   frame on show, live)     │
+│                                                                      │
+│  This is Annales's own build history, read from Netlify.             │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+- The board spans 7 of 12 columns. Text spans columns 9 to 12 and is top-aligned with the board.
+- At 768px and below, the text stacks under the board and the board goes full width.
+- The ruler sits directly under the board, as wide as it is. Each tick is one deploy: black for success, ochre for failed. The blue triangle marks the coat on show.
+- The ruler responds to arrow keys and drag. Focus on a tick shows its date and title.
+
+### `/year` (the film)
+
+A vertical scroll. The board is pinned on the left. Each chapter scrolls past on the right and repaints the board.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ 2026                    (t-year, weight 200, the opening frame)      │
+│                                                                      │
+│ ╔═══════════════════════════╗   The time-lapse                       │
+│ ║ pinned board              ║   412 deploys to tabula.netlify.app    │
+│ ║ scrubbed by scroll        ║   On 3 February you started it.        │
+│ ║                           ║   ─────────── scroll ───────────       │
+│ ╚═══════════════════════════╝   The redesigns                        │
+│  ruler (shared)                 Three coats changed the most.        │
+│                                 [ before | after ] per moment, AI    │
+│                                 line marked "Written by AI"          │
+│                                 What you shipped / The hard ones /   │
+│                                 Your team / Among everyone /         │
+│                                 Your record                          │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+- Chapters really are a sequence (they're months of a year and steps of a film), so they may carry their order. Use the chapter title, not "01 / 02".
+- Figures sit on a baseline with their unit in `t-body` (412 deploys). Never a big number with a tiny label above it.
+- "Among everyone" shows the percentile *and* n ("ahead of 71% of 143 builders"). When n < 20 it shows the count only.
+- Under 768px the board un-pins and sits at the top of each chapter at full width.
+
+## Components
+
+- **Board:** `aspect-ratio: 16/10` (screenshots are 960×600). It's a stack of `<img>` coats: the current one at opacity 1, the previous four at 0.14 / 0.10 / 0.07 / 0.04. It has the plaster rim shadow and a 2px radius. Images use `alt` with the deploy date and title.
+- **Ruler:** an SVG. Ticks are 1px wide and 14px tall (failed ones 20px, ochre). The month axis uses `t-cap` in `cinis`. The playhead is a 7px caeruleum triangle under the tick.
+- **Primary button:** caeruleum fill, calx text, weight 600, 3px radius, 48px tall, 20px padding. Hover darkens to `#16317E`. Focus is a 3px caeruleum ring offset 3px. The label says exactly what happens ("Sign in with Netlify"), with no arrow.
+- **Text link:** caeruleum, underline offset 3px, thickness 1px, 2px on hover.
+- **AI marker:** any sentence a model wrote ends with a small "Written by AI" in `t-cap` `cinis`, linked to `/how#ai`.
+- **Empty and unknown:** an em dash in `cinis`, with a reason as a title or caption ("No production deploys in 2026 on this site").
+
+## Motion
+
+- **One orchestrated moment per screen.** On `/` it's the board painting itself coat by coat (about 1 coat per 280ms, holding 1.2s on detected redesigns). On `/year` it's the scroll scrubbing the board.
+- Each new coat fades from 0 to 1 over 420ms with `power2.out`. Older coats step down in opacity at the same time. Use opacity only, with no slide or scale, because whitewash doesn't move.
+- No entrance animations on text blocks. No hover animations except the button's colour and the link's underline.
+- GSAP + ScrollTrigger for scenes, Lenis for scroll, synced through `gsap.ticker`.
+- **`prefers-reduced-motion`:** no Lenis, no autoplay. The board shows one coat with Previous/Next buttons and the ruler; scroll chapters just stack.
+
+## Voice
+
+- The chronicle voice: past tense, second person, plain, dated. *On 14 March you rebuilt the home page.* *The build failed eleven times in a row before it shipped on 2 May.*
+- No hype, no exclamation marks, no "unwrapped", "journey" or "superpower".
+- Errors say what happened and what to do. *Netlify didn't accept the sign-in. Sign in again.*
+
+## What this deliberately avoids
+
+- Cream + serif display + terracotta: the page is cool lime white, headings are sans, and the only pigment is Egyptian blue.
+- Black page + acid accent.
+- Broadsheet hairlines and newspaper columns: the structure comes from the board and its rim, not from rules.
+- Card grids, eyebrows, mono labels, middle-dot meta strings, arrows on links.
+- A city or any 3D metaphor (Git City owns that).
