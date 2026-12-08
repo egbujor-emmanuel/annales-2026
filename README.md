@@ -67,3 +67,4 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | The token never reaches our functions | [`netlify/lib/http.test.ts`](netlify/lib/http.test.ts), [`src/lib/apiClient.test.ts`](src/lib/apiClient.test.ts), e2e "never sends the token to /api" |
 | Cohort, cache and spend ceiling work against real Postgres | [`netlify/lib/services.test.ts`](netlify/lib/services.test.ts) (runs on `@netlify/database-dev`) |
 | Every invariant has a test | [THREAT_MODEL.md](THREAT_MODEL.md) |
+| AI Gateway and Netlify Database work in production | [`/api/health`](https://tabula-k7r2.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own year: [`/r/UdiTWXujBJ`](https://tabula-k7r2.netlify.app/r/UdiTWXujBJ) |
