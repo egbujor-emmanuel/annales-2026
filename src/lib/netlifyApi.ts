@@ -91,12 +91,19 @@ export async function netlifyGet<T>(url: string, token: string, opts: NetlifyCli
   throw new NetlifyApiError('rate_limited', 429)
 }
 
-async function collectAll<T>(firstUrl: string, token: string, opts: NetlifyClientOptions, stop?: (page: T[]) => boolean): Promise<T[]> {
+async function collectAll<T>(
+  firstUrl: string,
+  token: string,
+  opts: NetlifyClientOptions,
+  stop?: (page: T[]) => boolean,
+  onPage?: (soFar: readonly T[]) => void,
+): Promise<T[]> {
   const out: T[] = []
   let url: string | null = firstUrl
   while (url) {
     const page: NetlifyResult<T[]> = await netlifyGet<T[]>(url, token, opts)
     out.push(...page.data)
+    onPage?.(out)
     if (stop?.(page.data)) break
     url = page.next
   }
@@ -111,12 +118,28 @@ export function listSites(token: string, opts: NetlifyClientOptions = {}): Promi
   return collectAll<Site>(`${API_ORIGIN}/api/v1/sites?filter=all&per_page=${PER_PAGE}`, token, opts)
 }
 
-/** Deploys for one site, newest first, stopping at the first page that reaches back past `sinceIso`. */
-export async function listDeploysSince(siteId: string, sinceIso: string, token: string, opts: NetlifyClientOptions = {}): Promise<Deploy[]> {
+/**
+ * Deploys for one site, newest first, stopping at the first page that reaches back past `sinceIso`.
+ * `onPage` sees the in-period deploys read so far after every page, for progressive display.
+ */
+export async function listDeploysSince(
+  siteId: string,
+  sinceIso: string,
+  token: string,
+  opts: NetlifyClientOptions = {},
+  onPage?: (soFar: Deploy[]) => void,
+): Promise<Deploy[]> {
   const since = Date.parse(sinceIso)
+  const inPeriod = (ds: readonly Deploy[]): Deploy[] => ds.filter((d) => Date.parse(d.created_at) >= since)
   const url = `${API_ORIGIN}/api/v1/sites/${encodeURIComponent(siteId)}/deploys?per_page=${PER_PAGE}`
-  const all = await collectAll<Deploy>(url, token, opts, (page) => page.some((d) => Date.parse(d.created_at) < since))
-  return all.filter((d) => Date.parse(d.created_at) >= since)
+  const all = await collectAll<Deploy>(
+    url,
+    token,
+    opts,
+    (page) => page.some((d) => Date.parse(d.created_at) < since),
+    onPage && ((soFar) => onPage(inPeriod(soFar))),
+  )
+  return inPeriod(all)
 }
 
 export function listMembers(accountSlug: string, token: string, opts: NetlifyClientOptions = {}): Promise<Member[]> {

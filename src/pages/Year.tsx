@@ -11,7 +11,7 @@ import { Team } from '../components/film/Team'
 import { TimeLapse } from '../components/film/TimeLapse'
 import { useRedesigns } from '../hooks/useRedesigns'
 import { useYear, type YearState } from '../hooks/useYear'
-import { plural } from '../lib/chronicle'
+import { dayMonth, plural } from '../lib/chronicle'
 import { screenshotUrl, type SharePayload } from '../lib/contract'
 import { isFailure } from '../lib/failures'
 import type { LoadState, SiteYear } from '../lib/loader'
@@ -52,6 +52,9 @@ function Opening({ load, latest }: { load: LoadState | null; latest: SiteYear | 
   let status = 'Asking Netlify for your teams…'
   if (load?.phase === 'sites') status = 'Listing your sites…'
   if (load?.phase === 'deploys') status = `Reading ${load.sitesRead} of ${load.sitesPlanned} sites active this year. ${plural(deploys, 'deploy')} so far.`
+  // Pages arrive newest first, so the oldest coat read so far walks the board back through the year.
+  const oldest = coats[0]
+  const reading = load?.reading && oldest ? `${load.reading.site.name}: back to ${dayMonth(oldest.createdAt, OFFSET)}.` : null
   return (
     <main className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-10 px-4 pb-24 pt-12 sm:px-8 md:grid-cols-12">
       <div className="md:col-span-5">
@@ -59,26 +62,28 @@ function Opening({ load, latest }: { load: LoadState | null; latest: SiteYear | 
         <p className="mt-8 measure" role="status" aria-live="polite">
           {status}
         </p>
+        {reading && <p className="entry mt-4">{reading}</p>}
       </div>
       <div className="md:col-span-7">
         <div className="p-[10px]">
-          <Board coats={coats} index={Math.max(0, coats.length - 1)} offsetMinutes={OFFSET} />
+          <Board coats={coats} index={0} offsetMinutes={OFFSET} />
         </div>
       </div>
     </main>
   )
 }
 
-function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]; onSignOut: () => void }) {
+function Film({ load, members, complete, onSignOut }: { load: LoadState; members: Member[]; complete: boolean; onSignOut: () => void }) {
   const reduced = useReducedMotion()
   useSmoothScroll(!reduced)
-  // Open on the busiest site that actually has screenshots to show.
-  const [siteIndex, setSiteIndex] = useState(() => Math.max(0, load.siteYears.findIndex((s) => coatsFrom(s.deploys, { productionOnly: false }).length > 0)))
+  // The time-lapse is pinned to a site by id, so sites streaming in later never yank it away mid-film.
+  // It opens on the busiest site read so far that actually has screenshots.
+  const [siteId, setSiteId] = useState(() => (load.siteYears.find((s) => coatsFrom(s.deploys, { productionOnly: false }).length > 0) ?? load.siteYears[0])?.site.id ?? null)
   const [lines, setLines] = useState<Record<string, string | null>>({})
   const onLines = useCallback((l: Record<string, string | null>) => setLines(l), [])
 
   const siteYears = load.siteYears
-  const main = siteYears[siteIndex]
+  const main = siteYears.find((s) => s.site.id === siteId) ?? siteYears[0]
   const allDeploys = useMemo(() => siteYears.flatMap((s) => s.deploys), [siteYears])
   const summary = useMemo(() => summarizeYear(allDeploys, YEAR, OFFSET), [allDeploys])
   const sites = useMemo(() => new Map(siteYears.map((s) => [s.site.id, s.site])), [siteYears])
@@ -94,8 +99,9 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
   const redesigns = useRedesigns(coats)
   const redesignsSettled = redesigns.status === 'done' || redesigns.status === 'unsupported' || redesigns.status === 'failed'
   // Comparing needs a real redesign count; until detection finishes there isn't one to send.
-  const cohortWaiting =
-    redesigns.status === 'done' ? null : redesigns.status === 'unsupported' || redesigns.status === 'failed' ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.' : 'Waiting for the redesign count…'
+  const cohortWaiting = !complete
+    ? 'Waiting for the rest of your sites, so the counts you send are final…'
+    : redesigns.status === 'done' ? null : redesigns.status === 'unsupported' || redesigns.status === 'failed' ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.' : 'Waiting for the redesign count…'
   const siteSummary = useMemo(() => summarizeYear(main?.deploys ?? [], YEAR, OFFSET), [main])
 
   const share: SharePayload | null = useMemo(() => {
@@ -145,9 +151,9 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
     siteYears.length > 1 ? (
       <label className="flex items-center gap-3 text-cap">
         <span className="text-cinis">Site</span>
-        <select className="min-h-[44px] rounded-[3px] bg-calx-old px-3 text-body" value={siteIndex} onChange={(e) => setSiteIndex(Number(e.target.value))}>
-          {siteYears.map((s, i) => (
-            <option key={s.site.id} value={i}>
+        <select className="min-h-[44px] rounded-[3px] bg-calx-old px-3 text-body" value={main.site.id} onChange={(e) => setSiteId(e.target.value)}>
+          {siteYears.map((s) => (
+            <option key={s.site.id} value={s.site.id}>
               {s.site.name} ({s.deploys.length})
             </option>
           ))}
@@ -167,12 +173,22 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
   return (
     <main>
       <section aria-labelledby="opening" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-8">
-        <h1 id="opening" className="t-year">
+        <h1 id="opening" className="t-year text-minium">
           {YEAR}
         </h1>
         <p className="entry mt-8 !max-w-[40ch]">
           {opening}
         </p>
+        {!complete && (
+          <p className="mt-4 text-cap text-cinis" role="status">
+            Still reading: {load.sitesRead} of {plural(load.sitesPlanned, 'site')} so far. The counts below grow as the rest arrive.
+          </p>
+        )}
+        {complete && load.phase !== 'done' && (
+          <p className="mt-4 text-cap text-sil" role="status">
+            Netlify stopped answering after {plural(load.sitesRead, 'site')}, so this film covers only those. Reload the page to read the rest.
+          </p>
+        )}
         <p className="mt-4 text-cap text-cinis">
           Read from Netlify just now: {plural(load.sitesActive, 'site')} active this year of {plural(load.sitesTotal, 'site')}
           {capped ? `; the ${load.sitesPlanned} most recently active are in this film` : ''}
@@ -219,8 +235,8 @@ function Body({ state, onSignOut }: { state: YearState; onSignOut: () => void })
         </p>
       </main>
     )
-  if (state.status === 'loading') return <Opening load={state.load} latest={state.load?.siteYears[0]} />
-  return <Film load={state.load} members={state.members} onSignOut={onSignOut} />
+  if (state.status === 'loading') return <Opening load={state.load} latest={state.load?.reading ?? state.load?.siteYears[0]} />
+  return <Film load={state.load} members={state.members} complete={state.complete} onSignOut={onSignOut} />
 }
 
 export default function Year() {

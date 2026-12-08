@@ -1,4 +1,4 @@
-import { isFinished } from './failures'
+import { isFailure, isFinished } from './failures'
 import { NetlifyApiError, listAccounts, listDeploysSince, listSites, type NetlifyClientOptions } from './netlifyApi'
 import type { Account, Deploy, Site } from './types'
 
@@ -25,7 +25,22 @@ export interface LoadState {
   sitesSkipped: number
   /** Sites Netlify failed to return (rate limit, server error) after its own retries. */
   sitesFailed: number
+  /** Fully read sites with deploys this year, busiest first. */
   siteYears: SiteYear[]
+  /** The site being read right now, with the pages read so far (newest first), for the loading scene. */
+  reading: SiteYear | null
+}
+
+/** A fully read site with at least this many screenshots is enough to start the film. */
+export const FILM_START_SCREENSHOTS = 8
+
+function screenshots(deploys: readonly Deploy[]): number {
+  return deploys.filter((d) => d.screenshot_url && d.state === 'ready' && !isFailure(d)).length
+}
+
+/** The film can start before the whole account is read, once one site can carry the time-lapse. */
+export function filmCanStart(state: LoadState): boolean {
+  return state.phase === 'done' || state.siteYears.some((s) => screenshots(s.deploys) >= FILM_START_SCREENSHOTS)
 }
 
 export interface LoadOptions extends NetlifyClientOptions {
@@ -59,7 +74,7 @@ export function rankSiteYears(list: readonly SiteYear[]): SiteYear[] {
 export async function loadYear(token: string, year: number, opts: LoadOptions = {}): Promise<LoadState> {
   const maxSites = opts.maxSites ?? DEFAULT_MAX_SITES
   const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY
-  let state: LoadState = { phase: 'accounts', accounts: [], sitesTotal: 0, sitesActive: 0, sitesPlanned: 0, sitesRead: 0, sitesSkipped: 0, sitesFailed: 0, siteYears: [] }
+  let state: LoadState = { phase: 'accounts', accounts: [], sitesTotal: 0, sitesActive: 0, sitesPlanned: 0, sitesRead: 0, sitesSkipped: 0, sitesFailed: 0, siteYears: [], reading: null }
   const emit = (patch: Partial<LoadState>): void => {
     state = { ...state, ...patch }
     opts.onProgress?.(state)
@@ -80,8 +95,9 @@ export async function loadYear(token: string, year: number, opts: LoadOptions = 
     for (let site = queue.shift(); site; site = queue.shift()) {
       if (opts.signal?.aborted || stopped) return
       try {
-        const deploys = (await listDeploysSince(site.id, since, token, opts)).filter((d) => Date.parse(d.created_at) < until && isFinished(d))
-        emit({ sitesRead: state.sitesRead + 1, siteYears: rankSiteYears([...state.siteYears, { site, deploys }]) })
+        const keep = (ds: readonly Deploy[]): Deploy[] => ds.filter((d) => Date.parse(d.created_at) < until && isFinished(d))
+        const deploys = keep(await listDeploysSince(site.id, since, token, opts, (soFar) => emit({ reading: { site, deploys: keep(soFar) } })))
+        emit({ sitesRead: state.sitesRead + 1, siteYears: rankSiteYears([...state.siteYears, { site, deploys }]), reading: null })
       } catch (error: unknown) {
         if (error instanceof NetlifyApiError && (error.status === 403 || error.status === 404)) {
           emit({ sitesRead: state.sitesRead + 1, sitesSkipped: state.sitesSkipped + 1 })
@@ -97,6 +113,6 @@ export async function loadYear(token: string, year: number, opts: LoadOptions = 
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, planned.length) }, worker))
-  emit({ phase: 'done' })
+  emit({ phase: 'done', reading: null })
   return state
 }
