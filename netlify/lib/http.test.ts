@@ -41,9 +41,9 @@ describe('parseJson (invariant 1: no token ever reaches /api)', () => {
 
 describe('contract', () => {
   it('only forwards Netlify screenshot URLs to the model (no SSRF)', () => {
-    const ok = 'https://d33wubrfki0l68.cloudfront.net/x.webp'
+    const ok = 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp'
     expect(explainRequest.safeParse({ before: ok, after: ok }).success).toBe(true)
-    for (const bad of ['http://d33wubrfki0l68.cloudfront.net/x.webp', 'https://evil.example/x.webp', 'https://d33wubrfki0l68.cloudfront.net.evil.example/x', 'not a url', 'https://169.254.169.254/latest']) {
+    for (const bad of ['http://d33wubrfki0l68.cloudfront.net/x.webp', 'https://evil.example/x.webp', 'https://d33wubrfki0l68.cloudfront.net.evil.example/x', 'not a url', 'https://169.254.169.254/latest', `${ok}?bust=1`, `${ok}#x`, 'https://d33wubrfki0l68.cloudfront.net/x.webp', 'https://user@d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/a.webp']) {
       expect(explainRequest.safeParse({ before: ok, after: bad }).success).toBe(false)
     }
   })

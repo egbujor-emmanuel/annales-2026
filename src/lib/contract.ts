@@ -3,13 +3,24 @@ import { z } from 'zod'
 /** The only screenshot host we read or forward (Netlify's deploy screenshot CDN, verified 2026-12-07). */
 export const SCREENSHOT_HOST = 'd33wubrfki0l68.cloudfront.net'
 
+/** Deploy screenshots live under the deploy's 24-hex id. No query or fragment, so one image has one cache key. */
+const SCREENSHOT_PATH = /^\/[0-9a-f]{24}\/[A-Za-z0-9_.-]{1,160}\.(webp|png|jpe?g)$/
+
 export const screenshotUrl = z
   .string()
   .max(512)
   .refine((u) => {
     try {
       const url = new URL(u)
-      return url.protocol === 'https:' && url.hostname === SCREENSHOT_HOST
+      return (
+        url.protocol === 'https:' &&
+        url.hostname === SCREENSHOT_HOST &&
+        url.port === '' &&
+        url.username === '' &&
+        url.search === '' &&
+        url.hash === '' &&
+        SCREENSHOT_PATH.test(url.pathname)
+      )
     } catch {
       return false
     }

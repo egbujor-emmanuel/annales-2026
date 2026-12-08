@@ -48,6 +48,28 @@ describe('loader', () => {
     expect(progress.at(-1)).toBe('done:2')
   })
 
+  it('keeps the year when one site errors, and says how many were left out', async () => {
+    const fetcher = fakeApi({
+      '/api/v1/accounts': [],
+      '/api/v1/sites': [site('ok', '2026-06-01T00:00:00Z'), site('broken', '2026-05-01T00:00:00Z')],
+      '/api/v1/sites/ok/deploys': [deploy('d1', 'ok', '2026-06-01T00:00:00Z')],
+      '/api/v1/sites/broken/deploys': 500,
+    })
+    const state = await loadYear('tok', 2026, { fetcher, sleep: async () => {} })
+    expect(state.phase).toBe('done')
+    expect(state.sitesFailed).toBe(1)
+    expect(state.siteYears.map((s) => s.site.id)).toEqual(['ok'])
+  })
+
+  it('still stops everything when a site read finds the sign-in revoked', async () => {
+    const fetcher = fakeApi({
+      '/api/v1/accounts': [],
+      '/api/v1/sites': [site('a', '2026-06-01T00:00:00Z')],
+      '/api/v1/sites/a/deploys': 401,
+    })
+    await expect(loadYear('tok', 2026, { fetcher, sleep: async () => {} })).rejects.toMatchObject({ code: 'unauthorized' })
+  })
+
   it('stops on a revoked sign-in', async () => {
     const fetcher = fakeApi({ '/api/v1/accounts': 401 })
     await expect(loadYear('tok', 2026, { fetcher, sleep: async () => {} })).rejects.toMatchObject({ code: 'unauthorized' })

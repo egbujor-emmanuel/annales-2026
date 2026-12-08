@@ -8,13 +8,16 @@ export type RedesignState =
   | { status: 'reading'; done: number; total: number }
   | { status: 'done'; redesigns: Redesign[]; compared: number; unreadable: number }
   | { status: 'unsupported' }
+  | { status: 'failed' }
 
 /** Compares consecutive screenshots in a Web Worker (0 credits, nothing leaves the browser but CDN fetches). */
 export function useRedesigns(coats: readonly Coat[], top = 3): RedesignState {
-  const [state, setState] = useState<RedesignState>({ status: 'idle' })
   const key = coats.map((c) => c.id).join(',')
+  // The state remembers which coat list it describes, so a site switch never shows the old site's result.
+  const [tagged, setTagged] = useState<{ key: string; state: RedesignState }>({ key: '', state: { status: 'idle' } })
 
   useEffect(() => {
+    const setState = (state: RedesignState): void => setTagged({ key, state })
     if (coats.length < 2) {
       setState({ status: 'done', redesigns: [], compared: coats.length, unreadable: 0 })
       return
@@ -29,9 +32,9 @@ export function useRedesigns(coats: readonly Coat[], top = 3): RedesignState {
       const m = e.data
       if (m.type === 'progress') setState({ status: 'reading', done: m.done, total: m.total })
       else if (m.type === 'result') setState({ status: 'done', redesigns: m.redesigns, compared: m.compared, unreadable: m.unreadable })
-      else setState({ status: 'unsupported' })
+      else setState({ status: 'failed' })
     }
-    worker.onerror = () => setState({ status: 'unsupported' })
+    worker.onerror = () => setState({ status: 'failed' })
     const request: FramesRequest = { coats: coats.map((c) => ({ id: c.id, url: c.screenshot })), top }
     worker.postMessage(request)
     return () => worker.terminate()
@@ -39,5 +42,5 @@ export function useRedesigns(coats: readonly Coat[], top = 3): RedesignState {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, top])
 
-  return state
+  return tagged.key === key ? tagged.state : { status: 'reading', done: 0, total: coats.length }
 }

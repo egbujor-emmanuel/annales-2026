@@ -92,6 +92,16 @@ test.describe('the film', () => {
   })
 })
 
+test('a short history plays in place and can be paused', async ({ page }) => {
+  await stubNetlify(page)
+  await signedIn(page)
+  await page.goto('/year')
+  const pause = page.getByRole('button', { name: 'Pause' })
+  await expect(pause).toBeVisible({ timeout: 30_000 })
+  await pause.click()
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test.describe('other pages', () => {
   test('judges path, how it works and llms.txt are reachable', async ({ page }) => {
     await page.goto('/judges')
@@ -100,6 +110,14 @@ test.describe('other pages', () => {
     await expect(page.getByRole('heading', { name: 'Where AI is used' })).toBeVisible()
     const llms = await page.request.get('/llms.txt')
     expect(await llms.text()).toContain('# Annales')
+  })
+
+  test('publishes an OpenAPI description generated from the contract', async ({ page }) => {
+    const res = await page.request.get('/api/openapi.json')
+    expect(res.ok()).toBe(true)
+    const doc = (await res.json()) as { openapi: string; paths: Record<string, unknown> }
+    expect(doc.openapi).toBe('3.1.0')
+    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(['/api/cohort', '/api/classify', '/api/explain', '/api/share', '/api/health']))
   })
 
   test('an unknown record says so', async ({ page }) => {

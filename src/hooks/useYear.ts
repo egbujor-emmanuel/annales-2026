@@ -47,6 +47,8 @@ export function useYear(year: number): { state: YearState; signOut: () => void }
         } else {
           setState({ status: 'error', message: 'Netlify didn’t answer. Check your connection and reload the page.' })
         }
+        // Stop any read still in flight, so its progress can't paint over this outcome.
+        controller.abort()
       })
     return () => controller.abort()
   }, [year])

@@ -13,6 +13,7 @@ export async function callApi<S extends z.ZodType>(
   schema: S,
   body?: unknown,
   fetcher: Fetcher = (i, init) => fetch(i, init),
+  signal?: AbortSignal,
 ): Promise<ApiResult<z.infer<S>>> {
   try {
     const res = await fetcher(path, {
@@ -20,6 +21,7 @@ export async function callApi<S extends z.ZodType>(
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'omit',
+      signal,
     })
     const json: unknown = await res.json().catch(() => null)
     if (!res.ok) {

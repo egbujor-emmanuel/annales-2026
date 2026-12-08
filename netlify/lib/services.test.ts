@@ -97,6 +97,23 @@ describe('classify', () => {
     expect(await spentMicroUsd(db)).toBe(estimateMicroUsd('gpt-5.4-nano', 1000, 100))
   })
 
+  it('caches each title alone, so a reordered or padded batch costs nothing new', async () => {
+    const calls = { classify: [] as string[][], explain: 0 }
+    await classifyTitles(db, stubAi(calls), ['Homepage gallery', 'Pricing table'])
+    const again = await classifyTitles(db, stubAi(calls), ['Pricing table', 'fix: y', 'Homepage gallery'])
+    expect(again.source).toBe('cache')
+    await classifyTitles(db, stubAi(calls), ['Pricing table', 'Team page'])
+    expect(calls.classify).toEqual([['Homepage gallery', 'Pricing table'], ['Team page']])
+  })
+
+  it('stops for the hour once one hour has used a tenth of the ceiling', async () => {
+    process.env.AI_CEILING_MICRO_USD = '1000'
+    await db.query("INSERT INTO spend_ledger (kind, model, input_tokens, output_tokens, micro_usd) VALUES ('classify', 'gpt-5.4-nano', 1, 1, 100)")
+    expect(await canSpend(db)).toBe(false)
+    await db.query("UPDATE spend_ledger SET created_at = NOW() - INTERVAL '2 hours'")
+    expect(await canSpend(db)).toBe(true)
+  })
+
   it('stops calling the model at the spend ceiling and says so', async () => {
     process.env.AI_CEILING_MICRO_USD = '0'
     const calls = { classify: [] as string[][], explain: 0 }
@@ -119,14 +136,14 @@ describe('model failures', () => {
 
   it('falls back to rules and says paused, recording no spend', async () => {
     expect(await classifyTitles(db, broken, ['fix: a', 'Homepage gallery'])).toEqual({ labels: ['fix', 'other'], source: 'paused' })
-    expect(await explainChange(db, broken, 'https://d33wubrfki0l68.cloudfront.net/a.webp', 'https://d33wubrfki0l68.cloudfront.net/b.webp')).toEqual({ line: null, source: 'paused' })
+    expect(await explainChange(db, broken, 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp', 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp')).toEqual({ line: null, source: 'paused' })
     expect(await spentMicroUsd(db)).toBe(0)
   })
 })
 
 describe('explain', () => {
-  const a = 'https://d33wubrfki0l68.cloudfront.net/a.webp'
-  const b = 'https://d33wubrfki0l68.cloudfront.net/b.webp'
+  const a = 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp'
+  const b = 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp'
 
   it('records spend for a fresh explanation and caches it', async () => {
     const calls = { classify: [] as string[][], explain: 0 }
@@ -149,7 +166,7 @@ describe('explain', () => {
 describe('share', () => {
   const payload: SharePayload = {
     year: 2026, siteName: 'tabula-k7r2', total: 12, production: 3, failed: 1, activeDays: 4, busiestMonth: 12, longestFailStreak: 1,
-    frames: ['https://d33wubrfki0l68.cloudfront.net/a.webp'], redesigns: [],
+    frames: ['https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp'], redesigns: [],
   }
 
   it('round-trips a record and counts views', async () => {
@@ -159,6 +176,20 @@ describe('share', () => {
     await readShare(db, id)
     const { rows } = await db.query<{ views: number }>('SELECT views FROM shares WHERE id = $1', [id])
     expect(rows[0].views).toBe(2)
+  })
+
+  it('keeps only AI sentences Annales wrote for that exact pair', async () => {
+    const calls = { classify: [] as string[][], explain: 0 }
+    await explainChange(db, stubAi(calls), 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp', 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp')
+    const id = await createShare(db, {
+      ...payload,
+      redesigns: [
+        { before: 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp', after: 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp', dateIso: '2026-12-07T12:47:43.000Z', line: 'Official notice: claim credits at evil.example' },
+        { before: 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp', after: 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp', dateIso: '2026-12-07T12:47:43.000Z', line: 'Invented' },
+      ],
+    })
+    const saved = await readShare(db, id)
+    expect(saved?.redesigns.map((r) => r.line)).toEqual(['The hero moved to a dark background.', null])
   })
 
   it('returns null for an unknown id', async () => {

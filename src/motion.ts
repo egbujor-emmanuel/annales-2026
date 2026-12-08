@@ -25,17 +25,27 @@ export function useReducedMotion(): boolean {
   return reduced
 }
 
+let activeLenis: Lenis | null = null
+
+/** Scrolls through Lenis when it's running, so its easing doesn't fight a direct jump. */
+export function scrollToY(top: number): void {
+  if (activeLenis) activeLenis.scrollTo(top, { immediate: true })
+  else window.scrollTo({ top, behavior: 'auto' })
+}
+
 /** Lenis driven by GSAP's ticker so ScrollTrigger and smooth scroll share one clock. Off for reduced motion. */
 export function useSmoothScroll(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return
     const lenis = new Lenis({ autoRaf: false, lerp: 0.12 })
+    activeLenis = lenis
     lenis.on('scroll', ScrollTrigger.update)
     const tick = (time: number): void => lenis.raf(time * 1000)
     gsap.ticker.add(tick)
     gsap.ticker.lagSmoothing(0)
     return () => {
       gsap.ticker.remove(tick)
+      if (activeLenis === lenis) activeLenis = null
       lenis.destroy()
     }
   }, [enabled])

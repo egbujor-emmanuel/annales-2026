@@ -26,4 +26,5 @@ Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays i
 - [A published record](https://tabula-k7r2.netlify.app/r/UdiTWXujBJ): Annales's own year, public, no sign-in
 
 ## Optional
+- [OpenAPI](https://tabula-k7r2.netlify.app/api/openapi.json): the five endpoints, generated from the same zod contract the functions enforce
 - [Record API](https://tabula-k7r2.netlify.app/api/share/UdiTWXujBJ): the same record as JSON

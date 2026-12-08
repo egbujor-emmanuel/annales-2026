@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Board } from '../components/Board'
 import { Masthead } from '../components/Masthead'
 import { callApi } from '../lib/apiClient'
@@ -16,27 +16,48 @@ export default function Record({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [index, setIndex] = useState(0)
   const reduced = useReducedMotion()
+  const [playing, setPlaying] = useState(true)
+  const [hidden, setHidden] = useState(() => document.hidden)
 
   useEffect(() => {
-    callApi(`/api/share/${id}`, sharePayload).then((r) => {
+    let live = true
+    setLoad({ status: 'loading' })
+    const controller = new AbortController()
+    callApi(`/api/share/${id}`, sharePayload, undefined, undefined, controller.signal).then((r) => {
+      if (!live) return
       if (r.ok) setLoad({ status: 'ready', data: r.data })
       else setLoad(r.status === 404 ? { status: 'missing' } : { status: 'failed' })
     })
+    return () => {
+      live = false
+      controller.abort()
+    }
   }, [id])
 
-  const coats: Coat[] =
-    load.status === 'ready'
-      ? load.data.frames.map((url, i) => ({ id: `${i}`, siteId: '', createdAt: `${load.data.year}-01-01T00:00:00Z`, title: null, state: 'ready', context: 'production', screenshot: url, permalink: null }))
-      : []
+  useEffect(() => {
+    const on = (): void => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+
+  // Records carry screenshots without dates, so the Board describes frames by position.
+  const coats: Coat[] = useMemo(
+    () =>
+      load.status === 'ready'
+        ? load.data.frames.map((url, i) => ({ id: `${i}`, siteId: '', createdAt: `${load.data.year}-01-01T00:00:00Z`, title: null, state: 'ready', context: 'production', screenshot: url, permalink: null }))
+        : [],
+    [load],
+  )
 
   useEffect(() => {
     if (reduced || coats.length < 2) {
       setIndex(Math.max(0, coats.length - 1))
       return
     }
+    if (!playing || hidden) return
     const t = window.setInterval(() => setIndex((i) => (i + 1) % coats.length), FRAME_MS)
     return () => window.clearInterval(t)
-  }, [coats.length, reduced])
+  }, [coats.length, reduced, playing, hidden])
 
   return (
     <div className="min-h-dvh">
@@ -49,8 +70,13 @@ export default function Record({ id }: { id: string }) {
           <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-12">
             <div className="md:col-span-7">
               <div className="p-[10px]">
-                <Board coats={coats} index={index} offsetMinutes={0} />
+                <Board coats={coats} index={index} offsetMinutes={0} undated />
               </div>
+              {!reduced && coats.length > 1 && (
+                <button type="button" className="btn-quiet mt-4" aria-pressed={!playing} onClick={() => setPlaying((p) => !p)}>
+                  {playing ? 'Pause' : 'Play'}
+                </button>
+              )}
             </div>
             <div className="md:col-span-4 md:col-start-9">
               <h1 className="t-year">{load.data.year}</h1>

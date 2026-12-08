@@ -12,10 +12,15 @@ export default async (): Promise<Response> => {
   try {
     const [spent, n] = await Promise.all([spentMicroUsd(db), cohortSize(db, new Date().getUTCFullYear())])
     const mode = spent >= ceiling || !process.env.OPENAI_BASE_URL ? 'ai-paused' : 'full'
-    return json({ ok: true, mode, aiSpentMicroUsd: spent, aiCeilingMicroUsd: ceiling, cohortN: n } satisfies HealthResponse)
+    return json({ ok: true, mode, aiSpentMicroUsd: spent, aiCeilingMicroUsd: ceiling, cohortN: n } satisfies HealthResponse, 200, {
+      'netlify-cdn-cache-control': 'public, durable, max-age=30',
+    })
   } catch {
     return json({ ok: false, mode: 'no-database', aiSpentMicroUsd: null, aiCeilingMicroUsd: ceiling, cohortN: null } satisfies HealthResponse, 503)
   }
 }
 
-export const config: Config = { path: '/api/health' }
+export const config: Config = {
+  path: '/api/health',
+  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}

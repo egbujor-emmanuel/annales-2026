@@ -5,11 +5,11 @@ import { Chapter } from './Chapter'
 
 type Phase = { status: 'idle' } | { status: 'sending' } | { status: 'done'; url: string; copied: boolean } | { status: 'failed' }
 
-export function RecordChapter({ payload }: { payload: SharePayload | null }) {
+export function RecordChapter({ payload, waiting }: { payload: SharePayload | null; waiting: string | null }) {
   const [phase, setPhase] = useState<Phase>({ status: 'idle' })
 
   const publish = async (): Promise<void> => {
-    if (!payload) return
+    if (!payload || waiting) return
     setPhase({ status: 'sending' })
     const r = await callApi('/api/share', shareCreated, payload)
     setPhase(r.ok ? { status: 'done', url: `${window.location.origin}/r/${r.data.id}`, copied: false } : { status: 'failed' })
@@ -27,15 +27,16 @@ export function RecordChapter({ payload }: { payload: SharePayload | null }) {
   return (
     <Chapter id="record" title="Your record">
       <p className="measure mt-4 text-cinis">
-        Publish a page for this year that anyone with the link can open: the time-lapse of {payload?.siteName ?? 'your main site'}, its redesigns, and your
+        Publish a page for this year that anyone with the link can open: the time-lapse of {payload?.siteName ?? 'your main site'}, its redesigns, and its
         totals. Nothing else from your account goes on it.
       </p>
       {phase.status !== 'done' && (
         <div className="mt-8">
-          <button type="button" className="btn-primary" onClick={publish} disabled={!payload || phase.status === 'sending'}>
+          <button type="button" className="btn-primary" onClick={publish} disabled={!payload || waiting !== null || phase.status === 'sending'}>
             {phase.status === 'sending' ? 'Publishing…' : 'Publish my record'}
           </button>
-          {!payload && <p className="mt-3 text-cap text-cinis">There’s nothing to publish until a site has screenshots this year.</p>}
+          {!payload && <p className="mt-3 text-cap text-cinis">This site has no screenshots this year, so there’s nothing to publish.</p>}
+          {payload && waiting && <p className="mt-3 text-cap text-cinis">{waiting}</p>}
           {phase.status === 'failed' && (
             <p role="alert" className="mt-3 text-cap text-cinis">
               The record wasn’t saved. Try again in a minute.

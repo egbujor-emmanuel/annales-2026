@@ -3,7 +3,7 @@ import { Board } from '../Board'
 import { Ruler, type Tick } from '../Ruler'
 import { entryFor, plural } from '../../lib/chronicle'
 import type { Coat } from '../../lib/timeline'
-import { ScrollTrigger, useGSAP, useReducedMotion } from '../../motion'
+import { ScrollTrigger, scrollToY, useGSAP, useReducedMotion } from '../../motion'
 import { Chapter } from './Chapter'
 
 interface TimeLapseProps {
@@ -30,21 +30,33 @@ const MAX_VH = 700
 export function TimeLapse({ year, siteName, coats, ticks, sourceCount, previewsIncluded, offsetMinutes, sitePicker }: TimeLapseProps) {
   const reduced = useReducedMotion()
   const scroller = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(0)
+  const [rawIndex, setIndex] = useState(0)
+  // A site switch can leave a stale index for one render; never read past the end.
+  const index = Math.min(rawIndex, Math.max(0, coats.length - 1))
   const runVh = useMemo(() => Math.min(MAX_VH, Math.max(MIN_VH, coats.length * VH_PER_COAT)), [coats.length])
   const sticky = !reduced && coats.length >= MIN_SCRUB_COATS
   const [playing, setPlaying] = useState(true)
+  const [onScreen, setOnScreen] = useState(false)
 
-  // Short histories play in place, looping, until the visitor takes over.
   useEffect(() => {
-    if (sticky || reduced || !playing || coats.length < 2) return
+    const el = scroller.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  // Short histories play in place, looping, while on screen, until the visitor pauses or takes over.
+  useEffect(() => {
+    if (sticky || reduced || !playing || !onScreen || coats.length < 2) return
     const atEnd = index >= coats.length - 1
     const t = window.setTimeout(() => setIndex(atEnd ? 0 : index + 1), atEnd ? HOLD_END_MS : PLAY_MS)
     return () => window.clearTimeout(t)
-  }, [sticky, reduced, playing, index, coats.length])
+  }, [sticky, reduced, playing, onScreen, index, coats.length])
 
   useGSAP(
     () => {
+      setPlaying(true)
       if (!sticky || !scroller.current) {
         setIndex(reduced ? Math.max(0, coats.length - 1) : 0)
         return
@@ -58,7 +70,7 @@ export function TimeLapse({ year, siteName, coats, ticks, sourceCount, previewsI
       })
       return () => trigger.kill()
     },
-    { dependencies: [coats, reduced, sticky] },
+    { dependencies: [coats, reduced, sticky], revertOnUpdate: true },
   )
 
   const seek = (i: number): void => {
@@ -70,10 +82,11 @@ export function TimeLapse({ year, siteName, coats, ticks, sourceCount, previewsI
     const el = scroller.current
     const span = el.offsetHeight - window.innerHeight
     const top = el.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: top + (span * i) / Math.max(1, coats.length - 1), behavior: 'auto' })
+    scrollToY(top + (span * i) / Math.max(1, coats.length - 1))
   }
 
   const current = coats[index]
+  const autoplaying = !sticky && !reduced && playing && coats.length > 1
 
   return (
     <Chapter id="time-lapse" title="The time-lapse" className="!pb-0">
@@ -97,9 +110,14 @@ export function TimeLapse({ year, siteName, coats, ticks, sourceCount, previewsI
               <Ruler year={year} ticks={ticks} coats={coats} index={index} offsetMinutes={offsetMinutes} onSeek={seek} label={`${siteName} deploys in ${year}`} />
             </div>
             <div className="md:col-span-4 md:pt-4">
-              <p className="entry" aria-live="polite">{current ? entryFor(current, offsetMinutes) : '—'}</p>
+              <p className="entry" aria-live={autoplaying ? 'off' : 'polite'}>{current ? entryFor(current, offsetMinutes) : '—'}</p>
               {!sticky && coats.length > 1 && (
                 <div className="mt-6 flex gap-3">
+                  {!reduced && (
+                    <button type="button" className="btn-quiet" aria-pressed={!playing} onClick={() => setPlaying((p) => !p)}>
+                      {playing ? 'Pause' : 'Play'}
+                    </button>
+                  )}
                   <button type="button" className="btn-quiet" onClick={() => seek(Math.max(0, index - 1))} disabled={index === 0}>
                     Previous
                   </button>

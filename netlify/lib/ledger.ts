@@ -24,8 +24,20 @@ export async function spentMicroUsd(db: Db): Promise<number> {
   return Number(rows[0]?.total ?? 0)
 }
 
+/** No single hour may use more than this share of the ceiling, so one burst can't switch AI off for everyone. */
+export const HOURLY_SHARE = 0.1
+
+export async function spentLastHourMicroUsd(db: Db): Promise<number> {
+  const { rows } = await db.query<{ total: string | number | null }>(
+    "SELECT COALESCE(SUM(micro_usd), 0) AS total FROM spend_ledger WHERE created_at > NOW() - INTERVAL '1 hour'",
+  )
+  return Number(rows[0]?.total ?? 0)
+}
+
 export async function canSpend(db: Db, env?: Record<string, string | undefined>): Promise<boolean> {
-  return (await spentMicroUsd(db)) < ceilingMicroUsd(env)
+  const ceiling = ceilingMicroUsd(env)
+  const [total, hour] = await Promise.all([spentMicroUsd(db), spentLastHourMicroUsd(db)])
+  return total < ceiling && hour < Math.ceil(ceiling * HOURLY_SHARE)
 }
 
 export async function record(db: Db, kind: string, model: string, inputTokens: number, outputTokens: number): Promise<number> {

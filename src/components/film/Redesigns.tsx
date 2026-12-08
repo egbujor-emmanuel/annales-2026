@@ -21,13 +21,16 @@ function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { befo
   const [line, setLine] = useState<Line>({ status: 'loading' })
   useEffect(() => {
     let live = true
-    callApi('/api/explain', explainResponse, { before: before.screenshot, after: after.screenshot }).then((r) => {
+    // Abort on site switch or unmount, so an abandoned explanation isn't still paid for.
+    const controller = new AbortController()
+    callApi('/api/explain', explainResponse, { before: before.screenshot, after: after.screenshot }, undefined, controller.signal).then((r) => {
       if (!live) return
       setLine(r.ok ? { status: 'done', res: r.data } : { status: 'failed' })
       onLine(after.id, r.ok ? r.data.line : null)
     })
     return () => {
       live = false
+      controller.abort()
     }
   }, [before.screenshot, after.screenshot, after.id, onLine])
 
@@ -93,9 +96,17 @@ export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: Re
         </p>
       )}
       {state.status === 'unsupported' && <p className="mt-4 text-cinis">This browser can’t compare screenshots. Try a current Chrome, Edge, Firefox or Safari.</p>}
-      {state.status === 'done' && state.redesigns.length === 0 && (
+      {state.status === 'failed' && <p className="mt-4 text-cinis">The screenshot comparison stopped before it finished. Reload the page to run it again.</p>}
+      {state.status === 'done' && state.redesigns.length === 0 && state.compared >= 2 && (
         <p className="mt-4 measure text-cinis">
-          {siteName} kept its look all year: no two consecutive versions differ enough to count as a redesign ({plural(state.compared, 'screenshot')} compared).
+          {siteName} kept its look all year: no two consecutive versions differ enough to count as a redesign ({plural(state.compared, 'screenshot')} compared
+          {state.unreadable > 0 ? `, ${state.unreadable} couldn’t be read` : ''}).
+        </p>
+      )}
+      {state.status === 'done' && state.redesigns.length === 0 && state.compared < 2 && (
+        <p className="mt-4 measure text-cinis">
+          There aren’t two readable screenshots of {siteName} to compare
+          {state.unreadable > 0 ? ` (${plural(state.unreadable, 'screenshot')} couldn’t be read)` : ''}, so there’s no redesign to show.
         </p>
       )}
       {state.status === 'done' && state.redesigns.length > 0 && (

@@ -14,10 +14,18 @@ const SHOWN: [CohortMetric, string][] = [
 
 type Phase = { status: 'idle' } | { status: 'sending' } | { status: 'done'; res: CohortResponse } | { status: 'failed' }
 
-export function Cohort({ accountIds, entry }: { accountIds: readonly string[]; entry: Omit<CohortSubmission, 'accountDigest'> }) {
+interface CohortProps {
+  accountIds: readonly string[]
+  entry: Omit<CohortSubmission, 'accountDigest'>
+  /** Why joining isn't possible yet, or null when the counts are final. */
+  waiting: string | null
+}
+
+export function Cohort({ accountIds, entry, waiting }: CohortProps) {
   const [phase, setPhase] = useState<Phase>({ status: 'idle' })
 
   const join = async (): Promise<void> => {
+    if (waiting) return
     setPhase({ status: 'sending' })
     const r = await callApi('/api/cohort', cohortResponse, { ...entry, accountDigest: await accountDigest(accountIds) })
     setPhase(r.ok ? { status: 'done', res: r.data } : { status: 'failed' })
@@ -35,9 +43,10 @@ export function Cohort({ accountIds, entry }: { accountIds: readonly string[]; e
             </Link>
           </p>
           <div className="mt-8">
-            <button type="button" className="btn-primary" onClick={join} disabled={phase.status === 'sending'}>
+            <button type="button" className="btn-primary" onClick={join} disabled={waiting !== null || phase.status === 'sending'}>
               {phase.status === 'sending' ? 'Comparing…' : 'Add my counts and compare'}
             </button>
+            {waiting && <p className="mt-3 text-cap text-cinis">{waiting}</p>}
             {phase.status === 'failed' && (
               <p role="alert" className="mt-3 text-cap text-cinis">
                 The comparison table didn’t answer. Try again in a minute.

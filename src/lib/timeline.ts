@@ -13,6 +13,16 @@ export interface Coat {
 }
 
 /** Oldest-first coats for the board: deploys that rendered (have a screenshot) and didn't fail. */
+/** Netlify supplies these links; render them only if they're plain https. */
+function httpsOnly(u: string | null | undefined): string | null {
+  if (!u) return null
+  try {
+    return new URL(u).protocol === 'https:' ? u : null
+  } catch {
+    return null
+  }
+}
+
 export function coatsFrom(deploys: readonly Deploy[], opts: { productionOnly: boolean }): Coat[] {
   return deploys
     .filter((d) => d.screenshot_url && !isFailure(d) && d.state === 'ready' && (!opts.productionOnly || d.context === 'production'))
@@ -25,7 +35,7 @@ export function coatsFrom(deploys: readonly Deploy[], opts: { productionOnly: bo
       state: d.state,
       context: d.context,
       screenshot: d.screenshot_url as string,
-      permalink: d.links?.permalink ?? d.deploy_ssl_url,
+      permalink: httpsOnly(d.links?.permalink ?? d.deploy_ssl_url),
     }))
 }
 

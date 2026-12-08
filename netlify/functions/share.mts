@@ -2,7 +2,7 @@ import type { Config, Context } from '@netlify/functions'
 import { sharePayload } from '../../src/lib/contract'
 import { getDb } from '../lib/db'
 import { fail, json, parseJson, refuseTokens } from '../lib/http'
-import { createShare, readShare } from '../lib/services'
+import { createShare, readShare, ShareRefused } from '../lib/services'
 
 const ID = /^[A-Za-z0-9]{10}$/
 
@@ -28,9 +28,13 @@ export default async (req: Request, context: Context): Promise<Response> => {
   try {
     return json({ id: await createShare(db, parsed.value) }, 201)
   } catch (error: unknown) {
+    if (error instanceof ShareRefused) return fail('unavailable', 503, 'Annales is not taking new records right now.')
     console.error('share_failed', error instanceof Error ? error.message : 'unknown')
     return fail('unavailable', 503, 'The record was not saved.')
   }
 }
 
-export const config: Config = { path: ['/api/share', '/api/share/:id'] }
+export const config: Config = {
+  path: ['/api/share', '/api/share/:id'],
+  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}

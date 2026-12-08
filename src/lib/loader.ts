@@ -23,6 +23,8 @@ export interface LoadState {
   sitesRead: number
   /** Sites Netlify wouldn't show us (403) or that vanished while loading (404). */
   sitesSkipped: number
+  /** Sites Netlify failed to return (rate limit, server error) after its own retries. */
+  sitesFailed: number
   siteYears: SiteYear[]
 }
 
@@ -51,12 +53,13 @@ export function rankSiteYears(list: readonly SiteYear[]): SiteYear[] {
 /**
  * Reads a visitor's year progressively: accounts, then sites, then each active site's deploys
  * (two at a time, paced by netlifyGet). Reports after every site so the film can start early.
- * A 401 stops everything (the sign-in is gone); a 403 or 404 on one site skips only that site.
+ * A 401 stops everything (the sign-in is gone). Any other failure on one site skips only that site:
+ * 403/404 count as hidden, the rest as unreadable, and the year keeps what was read.
  */
 export async function loadYear(token: string, year: number, opts: LoadOptions = {}): Promise<LoadState> {
   const maxSites = opts.maxSites ?? DEFAULT_MAX_SITES
   const concurrency = opts.concurrency ?? DEFAULT_CONCURRENCY
-  let state: LoadState = { phase: 'accounts', accounts: [], sitesTotal: 0, sitesActive: 0, sitesPlanned: 0, sitesRead: 0, sitesSkipped: 0, siteYears: [] }
+  let state: LoadState = { phase: 'accounts', accounts: [], sitesTotal: 0, sitesActive: 0, sitesPlanned: 0, sitesRead: 0, sitesSkipped: 0, sitesFailed: 0, siteYears: [] }
   const emit = (patch: Partial<LoadState>): void => {
     state = { ...state, ...patch }
     opts.onProgress?.(state)
@@ -72,9 +75,10 @@ export async function loadYear(token: string, year: number, opts: LoadOptions = 
   const since = new Date(Date.UTC(year, 0, 1)).toISOString()
   const until = Date.UTC(year + 1, 0, 1)
   const queue = [...planned]
+  let stopped = false
   const worker = async (): Promise<void> => {
     for (let site = queue.shift(); site; site = queue.shift()) {
-      if (opts.signal?.aborted) return
+      if (opts.signal?.aborted || stopped) return
       try {
         const deploys = (await listDeploysSince(site.id, since, token, opts)).filter((d) => Date.parse(d.created_at) < until && isFinished(d))
         emit({ sitesRead: state.sitesRead + 1, siteYears: rankSiteYears([...state.siteYears, { site, deploys }]) })
@@ -83,6 +87,11 @@ export async function loadYear(token: string, year: number, opts: LoadOptions = 
           emit({ sitesRead: state.sitesRead + 1, sitesSkipped: state.sitesSkipped + 1 })
           continue
         }
+        if (error instanceof NetlifyApiError && error.code !== 'unauthorized') {
+          emit({ sitesRead: state.sitesRead + 1, sitesFailed: state.sitesFailed + 1 })
+          continue
+        }
+        stopped = true
         throw error
       }
     }

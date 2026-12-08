@@ -12,7 +12,7 @@ import { TimeLapse } from '../components/film/TimeLapse'
 import { useRedesigns } from '../hooks/useRedesigns'
 import { useYear, type YearState } from '../hooks/useYear'
 import { plural } from '../lib/chronicle'
-import type { SharePayload } from '../lib/contract'
+import { screenshotUrl, type SharePayload } from '../lib/contract'
 import { isFailure } from '../lib/failures'
 import type { LoadState, SiteYear } from '../lib/loader'
 import { coatsFrom, sample } from '../lib/timeline'
@@ -72,7 +72,8 @@ function Opening({ load, latest }: { load: LoadState | null; latest: SiteYear | 
 function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]; onSignOut: () => void }) {
   const reduced = useReducedMotion()
   useSmoothScroll(!reduced)
-  const [siteIndex, setSiteIndex] = useState(0)
+  // Open on the busiest site that actually has screenshots to show.
+  const [siteIndex, setSiteIndex] = useState(() => Math.max(0, load.siteYears.findIndex((s) => coatsFrom(s.deploys, { productionOnly: false }).length > 0)))
   const [lines, setLines] = useState<Record<string, string | null>>({})
   const onLines = useCallback((l: Record<string, string | null>) => setLines(l), [])
 
@@ -91,31 +92,41 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
     return { coats: sample(chosen, MAX_COATS), ticks: t, sourceCount: chosen.length, previewsIncluded: usePreviews }
   }, [main])
   const redesigns = useRedesigns(coats)
-  const redesignCount = redesigns.status === 'done' ? redesigns.redesigns.length : 0
+  const redesignsSettled = redesigns.status === 'done' || redesigns.status === 'unsupported' || redesigns.status === 'failed'
+  // Comparing needs a real redesign count; until detection finishes there isn't one to send.
+  const cohortWaiting =
+    redesigns.status === 'done' ? null : redesigns.status === 'unsupported' || redesigns.status === 'failed' ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.' : 'Waiting for the redesign count…'
+  const siteSummary = useMemo(() => summarizeYear(main?.deploys ?? [], YEAR, OFFSET), [main])
 
   const share: SharePayload | null = useMemo(() => {
     if (!main || coats.length === 0 || !/^[a-z0-9-]{1,63}$/.test(main.site.name)) return null
     const byId = new Map(coats.map((c) => [c.id, c]))
+    const ok = (u: string): boolean => screenshotUrl.safeParse(u).success
+    // A record is about one site, so its totals are that site's, not the whole account's.
     return {
       year: YEAR,
       siteName: main.site.name,
-      total: summary.total,
-      production: summary.production,
-      failed: summary.failed,
-      activeDays: summary.activeDays,
-      busiestMonth: summary.busiestMonth ? summary.busiestMonth.month + 1 : null,
-      longestFailStreak: summary.longestFailStreak?.count ?? 0,
-      frames: sample(coats, SHARE_FRAMES).map((c) => c.screenshot),
+      total: siteSummary.total,
+      production: siteSummary.production,
+      failed: siteSummary.failed,
+      activeDays: siteSummary.activeDays,
+      busiestMonth: siteSummary.busiestMonth ? siteSummary.busiestMonth.month + 1 : null,
+      longestFailStreak: siteSummary.longestFailStreak?.count ?? 0,
+      frames: sample(coats, SHARE_FRAMES)
+        .map((c) => c.screenshot)
+        .filter(ok),
       redesigns:
         redesigns.status === 'done'
           ? redesigns.redesigns.flatMap((r) => {
               const before = byId.get(r.beforeId)
               const after = byId.get(r.afterId)
-              return before && after ? [{ before: before.screenshot, after: after.screenshot, dateIso: after.createdAt, line: lines[after.id] ?? null }] : []
+              return before && after && ok(before.screenshot) && ok(after.screenshot)
+                ? [{ before: before.screenshot, after: after.screenshot, dateIso: after.createdAt, line: lines[after.id] ?? null }]
+                : []
             })
           : [],
     }
-  }, [main, coats, summary, redesigns, lines])
+  }, [main, coats, siteSummary, redesigns, lines])
 
   if (siteYears.length === 0) {
     return (
@@ -146,7 +157,13 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
 
   const capped = load.sitesActive > load.sitesPlanned
   // Sites touched this year whose only deploys were cancelled, skipped or still building.
-  const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - siteYears.length)
+  const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - load.sitesFailed - siteYears.length)
+  const opening =
+    siteYears.length > 1
+      ? `You deployed ${plural(summary.total, 'time')} across ${plural(siteYears.length, 'site')}. ${siteYears[0].site.name} got the most.`
+      : load.sitesActive === 1
+        ? `You deployed ${plural(summary.total, 'time')} this year, all to ${siteYears[0].site.name}.`
+        : `You deployed ${plural(summary.total, 'time')} this year. ${siteYears[0].site.name} is the only site with finished builds Annales could read.`
   return (
     <main>
       <section aria-labelledby="opening" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-8">
@@ -154,15 +171,14 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
           {YEAR}
         </h1>
         <p className="entry mt-8 !max-w-[40ch]">
-          {siteYears.length === 1
-            ? `You deployed ${plural(summary.total, 'time')} this year, all to ${siteYears[0].site.name}.`
-            : `You deployed ${plural(summary.total, 'time')} across ${plural(siteYears.length, 'site')}. ${siteYears[0].site.name} got the most.`}
+          {opening}
         </p>
         <p className="mt-4 text-cap text-cinis">
           Read from Netlify just now: {plural(load.sitesActive, 'site')} active this year of {plural(load.sitesTotal, 'site')}
           {capped ? `; the ${load.sitesPlanned} most recently active are in this film` : ''}
           {unfinished > 0 ? `; ${unfinished} of them had no finished build` : ''}
-          {load.sitesSkipped > 0 ? `; ${load.sitesSkipped} hidden from your token` : ''}.{' '}
+          {load.sitesSkipped > 0 ? `; ${load.sitesSkipped} hidden from your token` : ''}
+          {load.sitesFailed > 0 ? `; ${load.sitesFailed} Netlify didn’t return, so they’re left out` : ''}.{' '}
           <button type="button" className="link" onClick={onSignOut}>
             Sign out
           </button>
@@ -184,10 +200,11 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
           longestDayStreak: summary.longestDayStreak,
           nightDeploys: summary.nightDeploys,
           sites: siteYears.length,
-          redesigns: redesignCount,
+          redesigns: redesigns.status === 'done' ? redesigns.redesigns.length : 0,
         }}
+        waiting={cohortWaiting}
       />
-      <RecordChapter payload={share} />
+      <RecordChapter payload={share} waiting={redesignsSettled ? null : 'Waiting for redesign detection to finish, so the record includes them…'} />
     </main>
   )
 }

@@ -7,6 +7,8 @@ import { submitCohort } from '../lib/services'
 export default async (req: Request): Promise<Response> => {
   const parsed = await parseJson(req, cohortSubmission)
   if (!parsed.ok) return parsed.response
+  const thisYear = new Date().getUTCFullYear()
+  if (parsed.value.year !== thisYear && parsed.value.year !== thisYear - 1) return fail('bad_request', 400, 'Only this year or last year can be compared.')
   const db = getDb()
   const salt = process.env.COHORT_SALT
   if (!db || !salt) return fail('unavailable', 503, 'The cohort table is not available.')
@@ -18,4 +20,7 @@ export default async (req: Request): Promise<Response> => {
   }
 }
 
-export const config: Config = { path: '/api/cohort' }
+export const config: Config = {
+  path: '/api/cohort',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}
