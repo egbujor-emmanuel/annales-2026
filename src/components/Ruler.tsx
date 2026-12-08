@@ -85,7 +85,7 @@ export function Ruler({ year, ticks, coats, index, offsetMinutes, onSeek, label 
         {current && (
           <span
             aria-hidden
-            className="absolute -bottom-2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[8px] border-x-transparent border-b-caeruleum"
+            className="absolute -bottom-2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[8px] border-x-transparent border-b-minium"
             style={{ left: `${fractionIn(current.createdAt, domain) * 100}%` }}
           />
         )}

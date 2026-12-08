@@ -75,6 +75,16 @@ test.describe('the film', () => {
     const probe = await picker.locator('option', { hasText: 'probe-1796645684' }).textContent()
     await picker.selectOption({ label: (probe ?? '').trim() })
     await expect(page.getByText(/^On \d+ \w+ probe-1796645684 changed the most\.$/)).toBeVisible({ timeout: 30_000 })
+
+    // The before/after wipe is a keyboard-operable slider that keeps both screenshots' alt text.
+    const handle = page.getByRole('slider', { name: /^Compare probe-1796645684 before and after/ }).first()
+    await expect(handle).toHaveAttribute('aria-valuenow', '50')
+    await handle.focus()
+    await page.keyboard.press('End')
+    await expect(handle).toHaveAttribute('aria-valuenow', '100')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect(handle).toHaveAttribute('aria-valuenow', '90')
+    await expect(page.getByRole('img', { name: /^probe-1796645684 before, / }).first()).toBeAttached()
   })
 
   test('ignores a sign-in it did not start', async ({ page }) => {

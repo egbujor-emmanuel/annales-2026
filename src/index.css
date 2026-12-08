@@ -7,8 +7,8 @@
   --color-calx-old: #d9ddd6;
   --color-ink: #000000;
   --color-cinis: #4a504c;
-  --color-caeruleum: #1d3fa0;
-  --color-caeruleum-deep: #16317e;
+  --color-minium: #b8231a;
+  --color-minium-deep: #921b14;
   --color-sil: #7f520e;
 
   --font-sans: 'Public Sans Variable', system-ui, sans-serif;
@@ -41,11 +41,11 @@
     min-height: 100dvh;
   }
   :focus-visible {
-    outline: 3px solid var(--color-caeruleum);
+    outline: 3px solid var(--color-minium);
     outline-offset: 3px;
   }
   ::selection {
-    background: var(--color-caeruleum);
+    background: var(--color-minium);
     color: var(--color-calx);
   }
   img {
@@ -102,19 +102,68 @@
     object-fit: cover;
     object-position: top;
   }
+  .plate {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    background: var(--color-calx-old);
+  }
+  .compare {
+    touch-action: pan-y;
+  }
+  .compare-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    transform: translateX(-50%);
+    background: var(--color-calx);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+  }
+  .compare-knob {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--color-minium);
+    color: var(--color-calx);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+    transform: translate(-50%, -50%);
+    cursor: grab;
+  }
+  .compare-knob:active {
+    cursor: grabbing;
+  }
+  .compare-tag {
+    position: absolute;
+    top: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 2px;
+    background: var(--color-calx);
+    color: var(--color-ink);
+    font-size: var(--text-cap);
+    line-height: var(--text-cap--line-height);
+    pointer-events: none;
+  }
   .btn-primary {
     display: inline-flex;
     align-items: center;
     min-height: 48px;
     padding: 0 20px;
     border-radius: 3px;
-    background: var(--color-caeruleum);
+    background: var(--color-minium);
     color: var(--color-calx);
     font-weight: 600;
     transition: background-color 160ms ease;
   }
   .btn-primary:hover {
-    background: var(--color-caeruleum-deep);
+    background: var(--color-minium-deep);
   }
   .btn-quiet {
     display: inline-flex;
@@ -134,13 +183,17 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
+  /* Links stay ink so the red stays rare; the underline turns minium on hover. */
   .link {
-    color: var(--color-caeruleum);
+    color: var(--color-ink);
     text-decoration: underline;
+    text-decoration-color: var(--color-cinis);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
   }
   .link:hover {
+    text-decoration-color: var(--color-minium);
     text-decoration-thickness: 2px;
   }
   .ai-mark {

@@ -79,7 +79,7 @@ export default function Record({ id }: { id: string }) {
               )}
             </div>
             <div className="md:col-span-4 md:col-start-9">
-              <h1 className="t-year">{load.data.year}</h1>
+              <h1 className="t-year text-minium">{load.data.year}</h1>
               <p className="entry mt-6">
                 {load.data.siteName}, in {plural(load.data.total, 'deploy')}.
               </p>

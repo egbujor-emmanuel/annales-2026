@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../components/Board'
 import { Masthead } from '../components/Masthead'
+import { Plate, POLYBIUS } from '../components/Plate'
 import { Ruler, type Tick } from '../components/Ruler'
 import { useRedesigns } from '../hooks/useRedesigns'
 import { beginSignIn } from '../lib/auth'
@@ -166,6 +167,26 @@ export function Home() {
               browser.
             </p>
           )}
+        </section>
+        <Plate
+          source={POLYBIUS}
+          sizes="(min-width: 768px) 58vw, 100vw"
+          className="md:col-span-7 md:mt-10"
+          caption="Election notices on the house of Julius Polybius, Via dell’Abbondanza, Pompeii, painted before AD 79."
+        />
+        <section aria-labelledby="wall" className="md:col-span-4 md:col-start-9 md:mt-10">
+          <h2 id="wall" className="text-body font-semibold">
+            Why the board looks like a wall
+          </h2>
+          <p className="measure mt-3 text-cinis">
+            In Pompeii, news went up in red paint on whitewashed walls. When a notice went out of date the wall was whitened and the next one
+            painted over it, so old letters show through new ones. Each deploy is a coat like that, and Netlify keeps every one.
+          </p>
+          <p className="mt-3 text-cap">
+            <Link href="/how#name" className="link">
+              Where the name comes from
+            </Link>
+          </p>
         </section>
       </main>
     </div>

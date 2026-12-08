@@ -6,6 +6,7 @@ import { explainResponse, type ExplainResponse } from '../../lib/contract'
 import type { Coat } from '../../lib/timeline'
 import { Link } from '../../router'
 import { Chapter } from './Chapter'
+import { Compare } from './Compare'
 
 interface RedesignsProps {
   siteName: string
@@ -13,6 +14,18 @@ interface RedesignsProps {
   state: RedesignState
   offsetMinutes: number
   onLines?: (lines: Record<string, string | null>) => void
+}
+
+function Permalink({ coat, label, name }: { coat: Coat; label: string; name: string }) {
+  if (!coat.permalink) return null
+  return (
+    <>
+      {' '}
+      <a className="link" href={coat.permalink} target="_blank" rel="noopener noreferrer" aria-label={name}>
+        {label}
+      </a>
+    </>
+  )
 }
 
 type Line = { status: 'loading' } | { status: 'done'; res: ExplainResponse } | { status: 'failed' }
@@ -35,31 +48,25 @@ function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { befo
   }, [before.screenshot, after.screenshot, after.id, onLine])
 
   const when = dayMonth(after.createdAt, offsetMinutes)
+  const was = dayMonth(before.createdAt, offsetMinutes)
   const lead = rank === 0 ? `On ${when} ${siteName} changed the most.` : `On ${when} it changed again.`
   return (
     <li className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-12">
-      <div className="grid grid-cols-2 gap-4 md:col-span-8">
-        {[before, after].map((c, i) => (
-          <figure key={c.id}>
-            <div className="p-[10px]">
-              <div className="board">
-              <img src={c.screenshot} alt={`${siteName} ${i === 0 ? 'before' : 'after'}, ${dayMonth(c.createdAt, offsetMinutes)}`} width={960} height={600} loading="lazy" decoding="async" crossOrigin="anonymous" />
-              </div>
-            </div>
-            <figcaption className="mt-4 text-cap text-cinis">
-              {i === 0 ? 'Before' : 'After'}, {dayMonth(c.createdAt, offsetMinutes)}
-              {c.permalink && (
-                <>
-                  {' '}
-                  <a className="link" href={c.permalink} target="_blank" rel="noopener noreferrer">
-                    Open it
-                  </a>
-                </>
-              )}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      <figure className="md:col-span-8">
+        <div className="p-[10px]">
+          <Compare
+            label={`Compare ${siteName} before and after ${when}`}
+            before={{ src: before.screenshot, alt: `${siteName} before, ${was}`, label: 'Before' }}
+            after={{ src: after.screenshot, alt: `${siteName} after, ${when}`, label: 'After' }}
+          />
+        </div>
+        <figcaption className="measure mt-4 text-cap text-cinis">
+          <span className="block">
+            Before, {was}.<Permalink coat={before} label="Open it" name={`Open the version before, ${was}`} /> After, {when}.<Permalink coat={after} label="Open it" name={`Open the version after, ${when}`} />
+          </span>
+          <span className="block">Drag the line, or focus the red handle and use the arrow keys.</span>
+        </figcaption>
+      </figure>
       <div className="md:col-span-4">
         <p className="entry">{lead}</p>
         <p className="mt-4 measure">

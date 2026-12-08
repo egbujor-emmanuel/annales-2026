@@ -10,7 +10,11 @@ Netlify works the same way. Every deploy is a fresh coat over the last one, and 
 
 ## Colour
 
-Lime plaster and carbon ink, with one pigment. Egyptian blue (*caeruleum*) was the only blue the Romans could make. Nothing else is coloured.
+Two quiet colours and one bold one. Lime plaster and carbon ink do the quiet work; one pigment says "look here".
+
+The pigment is **minium**, the red Romans painted public notices in. Pompeii's walls still carry them: election notices and announcements lettered in red on whitewashed plaster (the *album*), and red headings are where the word *rubric* comes from. A bold red on lime white is the oldest public-record palette there is.
+
+The red is rare on purpose. It appears only where the eye should go: the action you can take, and the "now" on the board. If two red things compete on one screen, one of them is wrong.
 
 | Token | Hex | Role | Contrast |
 |---|---|---|---|
@@ -18,12 +22,13 @@ Lime plaster and carbon ink, with one pigment. Egyptian blue (*caeruleum*) was t
 | `calx-old` | `#D9DDD6` | Older coats: the board's rim, recessed wells, track of the year ruler | n/a |
 | `atramentum` | `#000000` | Carbon ink: headings, numbers, primary text, deploy ticks | 18.1 on calx |
 | `cinis` | `#4A504C` | Ash: secondary text, captions, axis text | 7.1 on calx, 6.0 on calx-old |
-| `caeruleum` | `#1D3FA0` | Egyptian blue. Means "now" or "you can act": the current deploy marker, the primary button, links, focus rings | 8.0 on calx; calx on it 8.0 |
-| `sil` | `#7F520E` | Yellow ochre. Means only "this deploy failed": failure ticks, failure counts | ≥ 4.5 on both plasters |
+| `minium` | `#B8231A` | Red paint. Means "now" or "you can act": the primary button, the ruler's playhead, focus rings, the year numeral on `/year` (a rubric). Hover `#921B14` | 5.4 on calx; calx on it 5.4 |
+| `sil` | `#7F520E` | Yellow ochre. Means only "this deploy failed": failure ticks, failure counts. Never red, so red never reads as an error | ≥ 4.5 on both plasters |
 
 Rules:
 - The ink is true black, not a tinted near-black.
 - No gradients, no grain, no noise, no glassmorphism.
+- Links are ink with a `cinis` underline that turns minium on hover, so the red stays rare.
 - Shadows exist only on the board, as plaster thickness: one inset `0 0 0 10px calx-old` rim plus `0 1px 0 rgba(0,0,0,.18)` under it. Nothing else casts a shadow.
 
 ## Type
@@ -79,7 +84,7 @@ The board is the only bold thing. Everything around it is quiet, left-aligned, s
 
 - The board spans 7 of 12 columns. Text spans columns 9 to 12 and is top-aligned with the board.
 - At 768px and below, the text stacks under the board and the board goes full width.
-- The ruler sits directly under the board, as wide as it is. Each tick is one deploy: black for success, ochre for failed. The blue triangle marks the coat on show.
+- The ruler sits directly under the board, as wide as it is. Each tick is one deploy: black for success, ochre for failed. The red triangle marks the coat on show.
 - The ruler responds to arrow keys and drag. Focus on a tick shows its date and title.
 
 ### `/year` (the film)
@@ -109,12 +114,21 @@ A vertical scroll. The board is pinned on the left. Each chapter scrolls past on
 - "Among everyone" shows the percentile *and* n ("ahead of 71% of 143 builders"). When n < 20 it shows the count only.
 - Under 768px the board un-pins and sits at the top of each chapter at full width.
 
+## Images
+
+Real images only, never generated, each credited in its caption with author and licence and linked to its Wikimedia Commons page. They are self-hosted as webp in `public/images` (the CSP allows no other image host besides the screenshot CDN).
+
+- **Home:** below the board, a strip of election notices on the house of Julius Polybius, Pompeii (photo by Amadalvarez, CC BY 3.0), beside a short note on why the board looks like a wall. It is narrower than the board and sits below it.
+- **/how:** a painting of a Via dell’Abbondanza street front covered in notices (unknown painter, early twentieth century, public domain; the watermark was cropped out) in a sticky right-hand rail, and the notice outside Asellina’s tavern (photo by Marco Ebreo, CC BY-SA 4.0) in “Where the name comes from”.
+- **Not in the film.** On `/year` and record pages the only images are the visitor’s own deploy screenshots, which are always the largest thing on screen.
+
 ## Components
 
 - **Board:** `aspect-ratio: 16/10` (screenshots are 960×600). It's a stack of `<img>` coats: the current one at opacity 1, the previous four at 0.14 / 0.10 / 0.07 / 0.04. It has the plaster rim shadow and a 2px radius. Images use `alt` with the deploy date and title.
-- **Ruler:** an SVG. Ticks are 1px wide and 14px tall (failed ones 20px, ochre). The month axis uses `t-cap` in `cinis`. The playhead is a 7px caeruleum triangle under the tick.
-- **Primary button:** caeruleum fill, calx text, weight 600, 3px radius, 48px tall, 20px padding. Hover darkens to `#16317E`. Focus is a 3px caeruleum ring offset 3px. The label says exactly what happens ("Sign in with Netlify"), with no arrow.
-- **Text link:** caeruleum, underline offset 3px, thickness 1px, 2px on hover.
+- **Ruler:** an SVG. Ticks are 1px wide and 14px tall (failed ones 20px, ochre). The month axis uses `t-cap` in `cinis`. The playhead is a 7px minium triangle under the tick.
+- **Compare:** one board, two coats. The version before is clipped over the version after, and a 2px calx line with a 40px minium handle wipes between them. Drag anywhere on the board, or focus the handle (`role="slider"`) and use the arrows (1), Shift or Page keys (10), Home or End. The slider role sits on the handle so both screenshots keep their alt text. Small calx tags name each side with its date. The interaction model is adapted from DiceUI’s Compare Slider on 21st.dev.
+- **Primary button:** minium fill, calx text, weight 600, 3px radius, 48px tall, 20px padding. Hover darkens to `#921B14`. Focus is a 3px minium ring offset 3px. The label says exactly what happens ("Sign in with Netlify"), with no arrow.
+- **Text link:** ink, `cinis` underline offset 3px, thickness 1px; on hover the underline turns minium and thickens to 2px.
 - **AI marker:** any sentence a model wrote ends with a small "Written by AI" in `t-cap` `cinis`, linked to `/how#ai`.
 - **Empty and unknown:** an em dash in `cinis`, with a reason as a title or caption ("No production deploys in 2026 on this site").
 
@@ -134,7 +148,7 @@ A vertical scroll. The board is pinned on the left. Each chapter scrolls past on
 
 ## What this deliberately avoids
 
-- Cream + serif display + terracotta: the page is cool lime white, headings are sans, and the only pigment is Egyptian blue.
+- Cream + serif display + terracotta: the page is cool lime white, headings are sans, and the one pigment is a true minium red used only for actions and "now", never a muted clay.
 - Black page + acid accent.
 - Broadsheet hairlines and newspaper columns: the structure comes from the board and its rim, not from rules.
 - Card grids, eyebrows, mono labels, middle-dot meta strings, arrows on links.
