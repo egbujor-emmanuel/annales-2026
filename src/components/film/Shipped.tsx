@@ -54,6 +54,7 @@ function useLabels(deploys: readonly Deploy[]): Labels {
 }
 
 function hours(seconds: number): string {
+  if (seconds < 60) return plural(seconds, 'second')
   if (seconds < 3600) return plural(Math.round(seconds / 60), 'minute')
   return plural(Math.round(seconds / 360) / 10, 'hour')
 }
@@ -67,7 +68,7 @@ export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summ
       <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="space-y-8 md:col-span-5">
           <Figure value={summary.total.toLocaleString('en-GB')} unit={`deploys, ${summary.production.toLocaleString('en-GB')} to production`} />
-          <Figure value={summary.activeDays.toLocaleString('en-GB')} unit={`days with a deploy; the longest run was ${plural(summary.longestDayStreak, 'day')}`} />
+          <Figure value={summary.activeDays.toLocaleString('en-GB')} unit={`${summary.activeDays === 1 ? 'day' : 'days'} with a deploy; the longest run was ${plural(summary.longestDayStreak, 'day')}`} />
           {summary.busiestMonth && (
             <p className="entry">
               {monthName(summary.busiestMonth.month)} was the busiest month, with {plural(summary.busiestMonth.count, 'deploy')}.

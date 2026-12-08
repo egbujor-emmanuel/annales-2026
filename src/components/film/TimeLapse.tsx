@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../Board'
 import { Ruler, type Tick } from '../Ruler'
 import { entryFor, plural } from '../../lib/chronicle'
@@ -11,26 +11,42 @@ interface TimeLapseProps {
   siteName: string
   coats: readonly Coat[]
   ticks: readonly Tick[]
-  totalProduction: number
+  /** How many versions qualified before thinning (production, or all when previews were needed). */
+  sourceCount: number
+  previewsIncluded: boolean
   offsetMinutes: number
   sitePicker: React.ReactNode
 }
 
 const VH_PER_COAT = 6
-const MIN_VH = 140
+const MIN_VH = 160
+/** Below this many coats, scroll-scrubbing feels empty; the board plays in place instead. */
+const MIN_SCRUB_COATS = 12
+const PLAY_MS = 900
+const HOLD_END_MS = 2400
 const MAX_VH = 700
 
 /** The opening shot: scroll paints the site's year onto the board, coat by coat. */
-export function TimeLapse({ year, siteName, coats, ticks, totalProduction, offsetMinutes, sitePicker }: TimeLapseProps) {
+export function TimeLapse({ year, siteName, coats, ticks, sourceCount, previewsIncluded, offsetMinutes, sitePicker }: TimeLapseProps) {
   const reduced = useReducedMotion()
   const scroller = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const runVh = useMemo(() => Math.min(MAX_VH, Math.max(MIN_VH, coats.length * VH_PER_COAT)), [coats.length])
+  const sticky = !reduced && coats.length >= MIN_SCRUB_COATS
+  const [playing, setPlaying] = useState(true)
+
+  // Short histories play in place, looping, until the visitor takes over.
+  useEffect(() => {
+    if (sticky || reduced || !playing || coats.length < 2) return
+    const atEnd = index >= coats.length - 1
+    const t = window.setTimeout(() => setIndex(atEnd ? 0 : index + 1), atEnd ? HOLD_END_MS : PLAY_MS)
+    return () => window.clearTimeout(t)
+  }, [sticky, reduced, playing, index, coats.length])
 
   useGSAP(
     () => {
-      if (reduced || coats.length < 2 || !scroller.current) {
-        setIndex(Math.max(0, coats.length - 1))
+      if (!sticky || !scroller.current) {
+        setIndex(reduced ? Math.max(0, coats.length - 1) : 0)
         return
       }
       setIndex(0)
@@ -42,11 +58,12 @@ export function TimeLapse({ year, siteName, coats, ticks, totalProduction, offse
       })
       return () => trigger.kill()
     },
-    { dependencies: [coats, reduced] },
+    { dependencies: [coats, reduced, sticky] },
   )
 
   const seek = (i: number): void => {
-    if (reduced || !scroller.current) {
+    if (!sticky || !scroller.current) {
+      setPlaying(false)
       setIndex(i)
       return
     }
@@ -57,13 +74,16 @@ export function TimeLapse({ year, siteName, coats, ticks, totalProduction, offse
   }
 
   const current = coats[index]
-  const sticky = !reduced && coats.length > 1
 
   return (
     <Chapter id="time-lapse" title="The time-lapse" className="!pb-0">
       <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
         <p className="text-cinis">
-          {plural(coats.length, 'version')} of {siteName} on the board, from {plural(totalProduction, 'production deploy')} this year.
+          {previewsIncluded
+            ? `${plural(coats.length, 'version')} of ${siteName}, previews and drafts included, because it had too few production deploys to fill the board.`
+            : coats.length < sourceCount
+              ? `${coats.length} of the ${sourceCount} production versions of ${siteName}, spread evenly across the year.`
+              : `Every production version of ${siteName} this year: ${plural(coats.length, 'deploy')}.`}
         </p>
         {sitePicker}
       </div>
@@ -78,7 +98,7 @@ export function TimeLapse({ year, siteName, coats, ticks, totalProduction, offse
             </div>
             <div className="md:col-span-4 md:pt-4">
               <p className="entry" aria-live="polite">{current ? entryFor(current, offsetMinutes) : '—'}</p>
-              {reduced && coats.length > 1 && (
+              {!sticky && coats.length > 1 && (
                 <div className="mt-6 flex gap-3">
                   <button type="button" className="btn-quiet" onClick={() => seek(Math.max(0, index - 1))} disabled={index === 0}>
                     Previous

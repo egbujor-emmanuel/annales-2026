@@ -82,12 +82,13 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
   const summary = useMemo(() => summarizeYear(allDeploys, YEAR, OFFSET), [allDeploys])
   const sites = useMemo(() => new Map(siteYears.map((s) => [s.site.id, s.site])), [siteYears])
 
-  const { coats, ticks, production } = useMemo(() => {
+  const { coats, ticks, sourceCount, previewsIncluded } = useMemo(() => {
     const deploys = main?.deploys ?? []
     const prod = coatsFrom(deploys, { productionOnly: true })
-    const chosen = prod.length >= MIN_PRODUCTION_COATS ? prod : coatsFrom(deploys, { productionOnly: false })
+    const usePreviews = prod.length < MIN_PRODUCTION_COATS
+    const chosen = usePreviews ? coatsFrom(deploys, { productionOnly: false }) : prod
     const t: Tick[] = deploys.map((d) => ({ id: d.id, createdAt: d.created_at, failed: isFailure(d) }))
-    return { coats: sample(chosen, MAX_COATS), ticks: t, production: deploys.filter((d) => d.context === 'production').length }
+    return { coats: sample(chosen, MAX_COATS), ticks: t, sourceCount: chosen.length, previewsIncluded: usePreviews }
   }, [main])
   const redesigns = useRedesigns(coats)
   const redesignCount = redesigns.status === 'done' ? redesigns.redesigns.length : 0
@@ -144,6 +145,8 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
     ) : null
 
   const capped = load.sitesActive > load.sitesPlanned
+  // Sites touched this year whose only deploys were cancelled, skipped or still building.
+  const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - siteYears.length)
   return (
     <main>
       <section aria-labelledby="opening" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-8">
@@ -151,18 +154,21 @@ function Film({ load, members, onSignOut }: { load: LoadState; members: Member[]
           {YEAR}
         </h1>
         <p className="entry mt-8 !max-w-[40ch]">
-          You deployed {plural(summary.total, 'time')} across {plural(siteYears.length, 'site')}. {siteYears[0].site.name} got the most.
+          {siteYears.length === 1
+            ? `You deployed ${plural(summary.total, 'time')} this year, all to ${siteYears[0].site.name}.`
+            : `You deployed ${plural(summary.total, 'time')} across ${plural(siteYears.length, 'site')}. ${siteYears[0].site.name} got the most.`}
         </p>
         <p className="mt-4 text-cap text-cinis">
           Read from Netlify just now: {plural(load.sitesActive, 'site')} active this year of {plural(load.sitesTotal, 'site')}
           {capped ? `; the ${load.sitesPlanned} most recently active are in this film` : ''}
+          {unfinished > 0 ? `; ${unfinished} of them had no finished build` : ''}
           {load.sitesSkipped > 0 ? `; ${load.sitesSkipped} hidden from your token` : ''}.{' '}
           <button type="button" className="link" onClick={onSignOut}>
             Sign out
           </button>
         </p>
       </section>
-      <TimeLapse year={YEAR} siteName={main.site.name} coats={coats} ticks={ticks} totalProduction={production} offsetMinutes={OFFSET} sitePicker={picker} />
+      <TimeLapse year={YEAR} siteName={main.site.name} coats={coats} ticks={ticks} sourceCount={sourceCount} previewsIncluded={previewsIncluded} offsetMinutes={OFFSET} sitePicker={picker} />
       <Redesigns siteName={main.site.name} coats={coats} state={redesigns} offsetMinutes={OFFSET} onLines={onLines} />
       <Shipped deploys={allDeploys} summary={summary} />
       <HardOnes deploys={allDeploys} summary={summary} sites={sites} offsetMinutes={OFFSET} />

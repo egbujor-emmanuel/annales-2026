@@ -73,8 +73,8 @@ export default function Record({ id }: { id: string }) {
                   {load.data.redesigns.map((r) => (
                     <li key={r.after} className="grid grid-cols-1 gap-6 md:grid-cols-12">
                       <div className="grid grid-cols-2 gap-4 md:col-span-8">
-                        <div className="board"><img src={r.before} alt="Before" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div>
-                        <div className="board"><img src={r.after} alt="After" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div>
+                        <div className="p-[10px]"><div className="board"><img src={r.before} alt="Before" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div></div>
+                        <div className="p-[10px]"><div className="board"><img src={r.after} alt="After" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div></div>
                       </div>
                       <div className="md:col-span-4">
                         <p className="entry">On {dayMonth(r.dateIso, 0)} the site changed.</p>

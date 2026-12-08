@@ -38,8 +38,10 @@ function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { befo
       <div className="grid grid-cols-2 gap-4 md:col-span-8">
         {[before, after].map((c, i) => (
           <figure key={c.id}>
-            <div className="board">
+            <div className="p-[10px]">
+              <div className="board">
               <img src={c.screenshot} alt={`${siteName} ${i === 0 ? 'before' : 'after'}, ${dayMonth(c.createdAt, offsetMinutes)}`} width={960} height={600} loading="lazy" decoding="async" crossOrigin="anonymous" />
+              </div>
             </div>
             <figcaption className="mt-4 text-cap text-cinis">
               {i === 0 ? 'Before' : 'After'}, {dayMonth(c.createdAt, offsetMinutes)}
