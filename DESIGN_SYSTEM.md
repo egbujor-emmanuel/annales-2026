@@ -78,7 +78,7 @@ The board is the only bold thing. Everything around it is quiet, left-aligned, s
 │  year ruler: one tick per deploy,          (chronicle entry for the  │
 │  ▲ marks the coat on show                   frame on show, live)     │
 │                                                                      │
-│  This is Annales's own build history, read from Netlify.             │
+│  Real 2026 deploys of public sites, read from Netlify.               │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -114,18 +114,22 @@ A vertical scroll. The board is pinned on the left. Each chapter scrolls past on
 - "Among everyone" shows the percentile *and* n ("ahead of 71% of 143 builders"). When n < 20 it shows the count only.
 - Under 768px the board un-pins and sits at the top of each chapter at full width.
 
+## Brand
+
+- **Mark:** earlier versions stacked behind the current one, with the reel's red playback bar on the front frame. It means every version, played back. Drawn on a 32-unit grid on a stage tile (`#101211`, radius 7), so it reads on both the light and the dark pages. The source is `public/favicon.svg`; `src/components/BrandMark.tsx` is the same drawing inline.
+- **Wordmark:** "Annales" in Newsreader italic, 1.375rem, set beside the 32px mark in the masthead. It is the same face as the reel titles.
+- **Icon set:** run `node scripts/make-brand.mjs` to rasterise `favicon.svg` into `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`, and to write `site.webmanifest` and the 1200x630 social card `og.png`.
+- No play triangle: a red frame with a white triangle reads as another company's logo.
+
 ## Images
 
-Real images only, never generated, each credited in its caption with author and licence and linked to its Wikimedia Commons page. They are self-hosted as webp in `public/images` (the CSP allows no other image host besides the screenshot CDN).
-
-- **Home:** below the board, a strip of election notices on the house of Julius Polybius, Pompeii (photo by Amadalvarez, CC BY 3.0), beside a short note on why the board looks like a wall. It is narrower than the board and sits below it.
-- **/how:** a painting of a Via dell’Abbondanza street front covered in notices (unknown painter, early twentieth century, public domain; the watermark was cropped out) in a sticky right-hand rail, and the notice outside Asellina’s tavern (photo by Marco Ebreo, CC BY-SA 4.0) in “Where the name comes from”.
-- **Not in the film.** On `/year` and record pages the only images are the visitor’s own deploy screenshots, which are always the largest thing on screen.
+The only images are real Netlify deploys: on the home reel, public open-source sites' 2026 production deploys photographed at their permanent addresses (`scripts/bake-public-year.mjs`), or the visitor's own screenshots once signed in; in the film, the visitor's own. No stock, decorative or generated imagery.
 
 ## Components
 
 - **Board:** `aspect-ratio: 16/10` (screenshots are 960×600). It's a stack of `<img>` coats: the current one at opacity 1, the previous four at 0.14 / 0.10 / 0.07 / 0.04. It has the plaster rim shadow and a 2px radius. Images use `alt` with the deploy date and title.
 - **Ruler:** an SVG. Ticks are 1px wide and 14px tall (failed ones 20px, ochre). The month axis uses `t-cap` in `cinis`. The playhead is a 7px minium triangle under the tick.
+- **Year carousel (home):** adapted from "3D Curved Carousel" on 21st.dev. One WebGL canvas on the dark stage (#101211, ink #F1EFE9); the centre deploy screenshot reads flat and the outer ones bend through a lens. Drag, arrows or buttons; autoplays one deploy every 2.4s with a Pause button, holds on the last, never autoplays under reduced motion. Caption: date and context, the deploy title in Newsreader italic, a minium progress bar.
 - **Compare:** one board, two coats. The version before is clipped over the version after, and a 2px calx line with a 40px minium handle wipes between them. Drag anywhere on the board, or focus the handle (`role="slider"`) and use the arrows (1), Shift or Page keys (10), Home or End. The slider role sits on the handle so both screenshots keep their alt text. Small calx tags name each side with its date. The interaction model is adapted from DiceUI’s Compare Slider on 21st.dev.
 - **Primary button:** minium fill, calx text, weight 600, 3px radius, 48px tall, 20px padding. Hover darkens to `#921B14`. Focus is a 3px minium ring offset 3px. The label says exactly what happens ("Sign in with Netlify"), with no arrow.
 - **Text link:** ink, `cinis` underline offset 3px, thickness 1px; on hover the underline turns minium and thickens to 2px.

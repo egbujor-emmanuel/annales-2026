@@ -1,0 +1,151 @@
+{
+  "year": 2026,
+  "readAt": "2026-12-08T19:17:13.195Z",
+  "source": "https://api.netlify.com/api/v1/sites/{site}/deploys?production=true",
+  "frames": [
+    {
+      "site": "kubernetes.io",
+      "month": 4,
+      "deployId": "69ebae6b5859790007508dc8",
+      "createdAt": "2026-04-24T17:54:51.138Z",
+      "title": "Merge pull request #55430 from SergeyKanzhelev/dphardcoded\n\nClarify hardcoded device plugins path in documentation",
+      "branch": "main",
+      "commitUrl": "https://github.com/kubernetes/website/commit/4f09ddf406e41786219654d7d61a15d89c82015e",
+      "permalink": "https://69ebae6b5859790007508dc8--kubernetes-io-main-staging.netlify.app",
+      "productionDeploys": 1534,
+      "image": "/reel/kubernetes-io.webp"
+    },
+    {
+      "site": "prometheus.io",
+      "month": 4,
+      "deployId": "69f0ee32f0033400089eea2b",
+      "createdAt": "2026-04-28T17:28:18.108Z",
+      "title": "Deploy triggered by hook: prometheus/alertmanager",
+      "branch": "main",
+      "commitUrl": "https://github.com/prometheus/docs/commit/37db7273b5471dae8343e92ba117069c2ccc95c3",
+      "permalink": "https://69f0ee32f0033400089eea2b--prometheus-docs.netlify.app",
+      "productionDeploys": 2566,
+      "image": "/reel/prometheus-io.webp"
+    },
+    {
+      "site": "gohugo.io",
+      "month": 5,
+      "deployId": "6a1617fb5707fe00088704f8",
+      "createdAt": "2026-05-26T22:00:27.946Z",
+      "title": "Deploy triggered by hook: build",
+      "branch": "master",
+      "commitUrl": "https://github.com/gohugoio/hugoDocs/commit/d2d15065989281f8026c7d23120be8078f56339b",
+      "permalink": "https://6a1617fb5707fe00088704f8--gohugoio.netlify.app",
+      "productionDeploys": 488,
+      "image": "/reel/gohugo-io.webp"
+    },
+    {
+      "site": "eslint.org",
+      "month": 6,
+      "deployId": "6a2c47e89cffe80008bf4993",
+      "createdAt": "2026-06-12T17:54:48.465Z",
+      "title": "Added release blog post for v10.5.0",
+      "branch": "main",
+      "commitUrl": "https://github.com/eslint/new.eslint.org/commit/2a8b577395497da6b1532e6f92271d52dc413c31",
+      "permalink": "https://6a2c47e89cffe80008bf4993--new-eslint.netlify.app",
+      "productionDeploys": 285,
+      "image": "/reel/eslint-org.webp"
+    },
+    {
+      "site": "babeljs.io",
+      "month": 6,
+      "deployId": "6a3280463051ff00081c1613",
+      "createdAt": "2026-06-17T11:08:55.001Z",
+      "title": "Note removal of `useBuiltIns` (#3215)",
+      "branch": "main",
+      "commitUrl": "https://github.com/babel/website/commit/6ca01435ad96933533e89dcf2c73fd8eadbce10b",
+      "permalink": "https://6a3280463051ff00081c1613--babel-v8.netlify.app",
+      "productionDeploys": 36,
+      "image": "/reel/babeljs-io.webp"
+    },
+    {
+      "site": "vuejs.org",
+      "month": 7,
+      "deployId": "6a4c959112442300080798b9",
+      "createdAt": "2026-07-07T05:58:41.176Z",
+      "title": "docs: remove duplicate German entry in WIP languages list (#3412)",
+      "branch": "main",
+      "commitUrl": "https://github.com/vuejs/docs/commit/203586be210d2d088c918f36a106f14f0b4f6a86",
+      "permalink": "https://6a4c959112442300080798b9--vuejs.netlify.app",
+      "productionDeploys": 31,
+      "image": "/reel/vuejs-org.webp"
+    },
+    {
+      "site": "vite.dev",
+      "month": 7,
+      "deployId": "6a5f2cfb0dff390008e8bd51",
+      "createdAt": "2026-07-21T08:25:31.972Z",
+      "title": "fix(deps): update all non-major dependencies (#22985)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>\nCo-authored-by: sapphi-red <green@sapphi.red>",
+      "branch": "main",
+      "commitUrl": "https://github.com/vitejs/vite/commit/04f345b37064cd0bba6447eb5c32be5c22162f3d",
+      "permalink": "https://6a5f2cfb0dff390008e8bd51--vitejs.netlify.app",
+      "productionDeploys": 185,
+      "image": "/reel/vite-dev.webp"
+    },
+    {
+      "site": "cert-manager.io",
+      "month": 8,
+      "deployId": "6a873e0f27fb21000835d263",
+      "createdAt": "2026-08-20T17:49:03.724Z",
+      "title": "Merge pull request #2236 from cert-manager/renovate/makefile-modules\n\nchore(deps): update makefile modules to ca8dd5c",
+      "branch": "master",
+      "commitUrl": "https://github.com/cert-manager/website/commit/50b4f2ab4d6ad9ba9d01ae6d18d06079e5cc1bc0",
+      "permalink": "https://6a873e0f27fb21000835d263--cert-manager.netlify.app",
+      "productionDeploys": 161,
+      "image": "/reel/cert-manager-io.webp"
+    },
+    {
+      "site": "prettier.io",
+      "month": 9,
+      "deployId": "6aa79c2f61abe60008f17845",
+      "createdAt": "2026-09-14T07:03:11.385Z",
+      "title": "Fix whitespace-only custom property with `!important` (#20055)\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\nCo-authored-by: fisker <lionkay@gmail.com>",
+      "branch": "main",
+      "commitUrl": "https://github.com/prettier/prettier/commit/475893a105ac04967f702ce43561adde8d18f55b",
+      "permalink": "https://6aa79c2f61abe60008f17845--prettier.netlify.app",
+      "productionDeploys": 576,
+      "image": "/reel/prettier-io.webp"
+    },
+    {
+      "site": "redux.js.org",
+      "month": 10,
+      "deployId": "6ac5798afd6b240008acd2a6",
+      "createdAt": "2026-10-06T22:43:22.986Z",
+      "title": "redux-toolkit docs 0fd611c",
+      "branch": "master",
+      "commitUrl": "https://github.com/reduxjs/redux/commit/56abca4749921d68f40cda20afd2043af9751f72",
+      "permalink": "https://6ac5798afd6b240008acd2a6--redux-docs.netlify.app",
+      "productionDeploys": 116,
+      "image": "/reel/redux-js-org.webp"
+    },
+    {
+      "site": "pinia.vuejs.org",
+      "month": 10,
+      "deployId": "6ad72f997215225bd03ab5cb",
+      "createdAt": "2026-10-20T09:08:41.556Z",
+      "title": "docs: fix build",
+      "branch": "v4",
+      "commitUrl": "https://github.com/vuejs/pinia/commit/cd4bbbda3e2c6e27d82b2d7242c55d5f31eb696d",
+      "permalink": "https://6ad72f997215225bd03ab5cb--pinia-official.netlify.app",
+      "productionDeploys": 23,
+      "image": "/reel/pinia-vuejs-org.webp"
+    },
+    {
+      "site": "opentelemetry.io",
+      "month": 11,
+      "deployId": "6afadb9fac2953aa5d3b14c8",
+      "createdAt": "2026-11-16T10:31:59.689Z",
+      "title": "[ja] update translation of content/en/docs/zero-code/dotnet/configuration.md (#12686)",
+      "branch": "main",
+      "commitUrl": "https://github.com/open-telemetry/opentelemetry.dev/commit/5ebb2510827dc6ad99eaae49b4f261d33e828619",
+      "permalink": "https://6afadb9fac2953aa5d3b14c8--opentelemetry.netlify.app",
+      "productionDeploys": 1519,
+      "image": "/reel/opentelemetry-io.webp"
+    }
+  ]
+}

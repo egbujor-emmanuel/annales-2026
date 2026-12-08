@@ -10,7 +10,7 @@ Your own Netlify account is the test account. There's nothing to install and no 
 
 | Step | What to do | What you should see |
 |---|---|---|
-| 1 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app) | The board already playing: Annales's own build history, one real deploy screenshot per coat |
+| 1 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
 | 2 | Press **Sign in with Netlify** and approve | You're back on `/year`, and your sites load one by one |
 | 3 | Scroll | Your busiest site repaints itself through the year, one deploy at a time |
 | 4 | Keep scrolling | The redesigns, with a one-line AI description each, then what you shipped, the builds that failed, your team |
@@ -68,11 +68,3 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | Cohort, cache and spend ceiling work against real Postgres | [`netlify/lib/services.test.ts`](netlify/lib/services.test.ts) (runs on `@netlify/database-dev`) |
 | Every invariant has a test | [THREAT_MODEL.md](THREAT_MODEL.md) |
 | AI Gateway and Netlify Database work in production | [`/api/health`](https://tabula-k7r2.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own year: [`/r/UdiTWXujBJ`](https://tabula-k7r2.netlify.app/r/UdiTWXujBJ) |
-
-## Image credits
-
-The photographs of Pompeii's painted notices are self-hosted copies, resized and cropped, of files on Wikimedia Commons:
-
-- [Election notices, house of Julius Polybius](https://commons.wikimedia.org/wiki/File:Pompeia-ViaAbundancia-propagandaElectoral-5445.jpg), photo by Amadalvarez, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
-- [Notice outside Asellina's tavern](https://commons.wikimedia.org/wiki/File:Propaganda_Pompei.jpg), photo by Marco Ebreo, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the resized copy is shared under the same licence
-- [Via dell'Abbondanza with painted notices](https://commons.wikimedia.org/wiki/File:Pompei,_iscrizioni_in_Via_dell%27Abbondanza_(dipinto).jpg), painting by an unknown artist, public domain

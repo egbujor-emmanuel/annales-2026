@@ -4,7 +4,7 @@ Five minutes, using your own Netlify account. Nothing to install.
 
 | Time | Do this | What it shows |
 |---|---|---|
-| 0:00–0:30 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app). | The board is already playing Annales's own build history, one real deploy screenshot per coat. Netlify took every one of them; we only read them back. |
+| 0:00–0:30 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app). | The reel is already playing real 2026 production deploys of 12 public open-source sites, read from Netlify's public deploy history. "Open this deploy" goes to that exact deploy's permanent address. Sign in and the reel becomes your own sites. |
 | 0:30–1:00 | Press **Sign in with Netlify** and approve. | Netlify's own OAuth screen. The token stays in that browser tab. Our functions refuse any request that carries one. |
 | 1:00–2:00 | Watch your sites load, then scroll the time-lapse. | Your busiest site repaints itself through 2026, one production deploy at a time. Click any point on the ruler to jump there. **Open this version** goes to that deploy's permanent address. |
 | 2:00–3:00 | Keep scrolling to **The redesigns**. | A Web Worker compared every pair of screenshots in your browser by pixel. The biggest jumps are shown before and after. A sentence marked *Written by AI* describes each one (AI Gateway, vision, cached in Netlify Database). |
@@ -13,7 +13,7 @@ Five minutes, using your own Netlify account. Nothing to install.
 
 ## If your account has no 2026 deploys
 
-The start page plays our own year, and any published `/r/…` record opens without signing in.
+The start page plays public sites' real 2026 deploys, and any published `/r/…` record opens without signing in.
 
 ## Where each primitive powers a core feature
 

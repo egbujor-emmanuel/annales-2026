@@ -3,14 +3,16 @@ import { expect, test } from '@playwright/test'
 import { FAKE_TOKEN, signedIn, stubNetlify } from './helpers'
 
 test.describe('start page', () => {
-  test('shows the board, the promise and one sign-in action, with no console errors', async ({ page }) => {
+  test('shows the reel, the promise and one sign-in action, with no console errors', async ({ page }) => {
     const errors: string[] = []
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Netlify kept every version')
     await expect(page.getByRole('button', { name: 'Sign in with Netlify' })).toBeVisible()
-    await expect(page.getByRole('slider')).toBeAttached()
-    await expect(page.getByText('This is Annales’s own build history')).toBeVisible()
+    const reel = page.getByRole('region', { name: /public sites on Netlify/ })
+    await expect(reel).toBeVisible()
+    await expect(reel.locator('canvas, img').first()).toBeAttached()
+    await expect(page.getByText('Every frame is a real production deploy')).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -40,6 +42,27 @@ test.describe('start page', () => {
     await expect(page.getByRole('button', { name: 'Previous' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0)
     await context.close()
+  })
+})
+
+test.describe('the home reel', () => {
+  test('plays real public deploys when signed out, each with its permanent address', async ({ page }) => {
+    await page.goto('/')
+    const reel = page.getByRole('region', { name: /public sites on Netlify/ })
+    await expect(reel).toBeVisible()
+    await expect(reel.getByRole('link', { name: 'Open this deploy' })).toHaveAttribute('href', /^https:\/\/[0-9a-f]{24}--[a-z0-9-]+\.netlify\.app$/)
+    await expect(page.getByText('Every frame is a real production deploy of a public open-source site')).toBeVisible()
+  })
+
+  test('becomes the visitor’s own deploys once they are signed in', async ({ page }) => {
+    await stubNetlify(page)
+    await signedIn(page)
+    await page.goto('/')
+    const reel = page.getByRole('region', { name: /Your own deploys in/ })
+    await expect(reel).toBeVisible()
+    await expect(page.getByText('Every frame is one of your own deploys this year')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Play your whole year' })).toHaveAttribute('href', '/year')
+    await expect(page.getByRole('button', { name: 'Sign in with Netlify' })).toHaveCount(0)
   })
 })
 
