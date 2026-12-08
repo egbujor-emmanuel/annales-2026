@@ -11,7 +11,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "ci:clean": "npm ci && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "^5.3.1",
