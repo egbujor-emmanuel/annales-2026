@@ -1,0 +1,71 @@
+{
+  "site": "https://tabula-k7r2.netlify.app",
+  "updated": "2026-12-08",
+  "claims": [
+    {
+      "id": "db-in-production",
+      "claim": "Netlify Database is live in production and answers the functions",
+      "files": ["netlify/database/migrations/20261207120000_init.sql", "netlify/lib/db.ts"],
+      "live": [{ "path": "/api/health", "expect": { "ok": true, "mode": "full" } }]
+    },
+    {
+      "id": "ai-gateway-in-production",
+      "claim": "AI Gateway writes the redesign sentences and title labels, and every call is recorded in the spend ledger",
+      "files": ["netlify/lib/ai.ts", "netlify/lib/ledger.ts", "netlify/functions/explain.mts", "netlify/functions/classify.mts"],
+      "tests": ["netlify/lib/services.test.ts"],
+      "live": [{ "path": "/api/health", "expectPositive": "aiSpentMicroUsd" }]
+    },
+    {
+      "id": "ai-cache",
+      "claim": "A screenshot pair is never paid for twice: answers are cached in Netlify Database by content hash",
+      "files": ["netlify/lib/cache.ts"],
+      "tests": ["netlify/lib/services.test.ts"]
+    },
+    {
+      "id": "spend-ceiling",
+      "claim": "AI pauses at a spend ceiling (default $0.30) instead of draining the project's credits",
+      "files": ["netlify/lib/ledger.ts"],
+      "tests": ["netlify/lib/services.test.ts"],
+      "live": [{ "path": "/api/health", "expect": { "aiCeilingMicroUsd": 300000 } }]
+    },
+    {
+      "id": "token-never-sent",
+      "claim": "The visitor's Netlify token never reaches our functions, and the functions refuse one if sent",
+      "files": ["netlify/lib/http.ts", "src/lib/apiClient.ts"],
+      "tests": ["netlify/lib/http.test.ts", "src/lib/apiClient.test.ts", "tests/e2e/annales.spec.ts"],
+      "live": [{ "path": "/api/classify", "method": "POST", "headers": { "authorization": "Bearer abcdefghijklmnopqrstuvwxyz" }, "body": { "titles": ["x"] }, "status": 400, "expect": { "error": "token_refused" } }]
+    },
+    {
+      "id": "no-ssrf",
+      "claim": "The vision endpoint only fetches Netlify deploy screenshots",
+      "files": ["src/lib/contract.ts"],
+      "tests": ["netlify/lib/http.test.ts"],
+      "live": [{ "path": "/api/explain", "method": "POST", "body": { "before": "http://169.254.169.254/latest", "after": "https://d33wubrfki0l68.cloudfront.net/x/a.webp" }, "status": 400, "expect": { "detail": "not_a_netlify_screenshot" } }]
+    },
+    {
+      "id": "redesign-detection",
+      "claim": "Redesigns are found by a deterministic pixel comparison in a Web Worker, tested on real Netlify screenshots",
+      "files": ["src/lib/visualDiff.ts", "src/workers/frames.worker.ts"],
+      "tests": ["src/lib/visualDiff.real.test.ts", "tests/e2e/annales.spec.ts"]
+    },
+    {
+      "id": "cohort-threshold",
+      "claim": "Percentiles are shown only when at least 20 builders have opted in, and the cohort stores a salted hash, never an id",
+      "files": ["netlify/lib/services.ts", "src/lib/cohort.ts"],
+      "tests": ["netlify/lib/services.test.ts", "src/lib/cohort.test.ts"]
+    },
+    {
+      "id": "public-record",
+      "claim": "Records are public pages that need no sign-in and carry aggregates only",
+      "files": ["netlify/functions/share.mts", "src/pages/Record.tsx"],
+      "tests": ["netlify/lib/http.test.ts"],
+      "live": [{ "path": "/api/share/UdiTWXujBJ", "expect": { "year": 2026 } }, { "path": "/r/UdiTWXujBJ", "status": 200 }]
+    },
+    {
+      "id": "agent-readable",
+      "claim": "The app describes itself for AI agents at /llms.txt",
+      "files": ["public/llms.txt"],
+      "live": [{ "path": "/llms.txt", "status": 200 }]
+    }
+  ]
+}

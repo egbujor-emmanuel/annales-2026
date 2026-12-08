@@ -61,6 +61,7 @@ export function Board({ coats, index, offsetMinutes, className = '' }: BoardProp
             width={960}
             height={600}
             decoding="async"
+            fetchPriority={depth === 0 ? 'high' : 'low'}
             crossOrigin="anonymous"
             style={{ opacity: GHOSTS[depth], zIndex: GHOSTS.length - depth }}
           />

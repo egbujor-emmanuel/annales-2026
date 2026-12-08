@@ -18,8 +18,12 @@ Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays i
 - Functions: /api/cohort, /api/classify, /api/explain, /api/share, /api/health, with per-IP rate limits.
 
 ## Pages
-- /: the board playing Annales's own build history
-- /year: the film (requires Netlify sign-in)
-- /judges: a five-minute path
-- /how: mechanism, privacy and AI use
-- /api/health: mode and AI spend against its ceiling
+- [Start page](https://tabula-k7r2.netlify.app/): the board playing Annales's own build history
+- [Your year](https://tabula-k7r2.netlify.app/year): the film (requires Netlify sign-in)
+- [Judges](https://tabula-k7r2.netlify.app/judges): a five-minute path
+- [How it works](https://tabula-k7r2.netlify.app/how): mechanism, privacy and AI use
+- [Health](https://tabula-k7r2.netlify.app/api/health): JSON with the AI mode and spend against its ceiling
+- [A published record](https://tabula-k7r2.netlify.app/r/UdiTWXujBJ): Annales's own year, public, no sign-in
+
+## Optional
+- [Record API](https://tabula-k7r2.netlify.app/api/share/UdiTWXujBJ): the same record as JSON

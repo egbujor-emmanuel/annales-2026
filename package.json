@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test",
-    "ci:clean": "npm ci && npm run typecheck && npm test && npm run build"
+    "ci:clean": "npm ci && npm run typecheck && npm test && npm run build",
+    "evidence:verify": "node scripts/verify-evidence.mjs"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "^5.3.1",
