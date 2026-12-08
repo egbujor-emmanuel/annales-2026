@@ -69,6 +69,11 @@ test.describe('the film', () => {
     await stubNetlify(page)
     await signedIn(page)
     await page.goto('/year')
+    // The probe is not the busiest site, so this also exercises the site picker.
+    const picker = page.getByLabel('Site')
+    await expect(picker).toBeVisible({ timeout: 30_000 })
+    const probe = await picker.locator('option', { hasText: 'probe-1796645684' }).textContent()
+    await picker.selectOption({ label: (probe ?? '').trim() })
     await expect(page.getByText(/^On \d+ \w+ probe-1796645684 changed the most\.$/)).toBeVisible({ timeout: 30_000 })
   })
 
