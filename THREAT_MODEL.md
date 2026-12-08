@@ -1,0 +1,31 @@
+# Threat model
+
+Annales handles one secret: the visitor's Netlify OAuth token. It has full access to their account, because Netlify OAuth has no scopes. Everything below protects that token, the visitor's privacy, and our 300 Netlify credits.
+
+## Invariants and the tests that hold them
+
+| # | Invariant | How it's enforced | Test |
+|---|---|---|---|
+| 1 | The token never leaves the browser except to `api.netlify.com` | Implicit grant (the token arrives in the URL fragment, which isn't sent to servers). `netlifyGet` refuses any other origin. `callApi` sends no credentials and no `Authorization` header | `src/lib/netlifyApi.test.ts` (refuses other hosts), `src/lib/apiClient.test.ts` (no auth header), `tests/e2e/annales.spec.ts` "never sends the token to /api" |
+| 2 | Our functions refuse a token even if one is sent | `parseJson` and `refuseTokens` reject an `Authorization` header and token-shaped bodies (`nfp_…`, `"token":`, `"access_token":`) before parsing | `netlify/lib/http.test.ts` |
+| 3 | A forged OAuth return is ignored | A random 128-bit `state` is stored before redirect, checked on return, and consumed either way. The token's shape is validated. The fragment is stripped from the URL at once | `src/lib/auth.test.ts`, e2e "ignores a sign-in it did not start" |
+| 4 | Only our registered addresses can receive tokens | Each Netlify OAuth app has one redirect URI. Netlify returns 400 for others (verified 2026-12-07 against a hostile redirect) | Manual check recorded in `CLAUDE.md` |
+| 5 | No server-side request forgery through the vision model | `/api/explain` accepts only `https://d33wubrfki0l68.cloudfront.net/…`, by URL parse, not by prefix | `netlify/lib/http.test.ts` "only forwards Netlify screenshot URLs" (covers http, look-alike hosts, metadata IPs) |
+| 6 | Credits can't be drained | AI answers are cached by content hash. The spend ledger blocks new AI calls at a ceiling (`AI_CEILING_MICRO_USD`, default $0.30 ≈ 54 credits). Per-IP rate limits apply (classify 30/min, explain 12/min). Request bodies are capped at 16 KB | `netlify/lib/services.test.ts` (cache, ceiling, paused after ceiling, no spend on failure) |
+| 7 | The cohort can't identify anyone | The browser sends SHA-256 of the account ids; the server salts and hashes again (`COHORT_SALT`). Only 8 integer counts are stored. Percentiles are shown only at n ≥ 20 | `netlify/lib/services.test.ts` "stores a salted hash", "refuses a percentile until 20" |
+| 8 | Record pages can't carry anything but aggregates | A strict zod schema: unknown keys are rejected, site names must match `^[a-z0-9-]+$`, image URLs must be Netlify screenshots | `netlify/lib/http.test.ts` "share records accept aggregates only" |
+| 9 | Nothing invented | Unknown values render as a dash or a stated reason. Cancelled builds aren't failures. In-flight deploys aren't counted | `src/lib/year.test.ts`, `src/lib/failures.test.ts`, `src/lib/loader.test.ts` |
+| 10 | The model never decides a number | Counts, streaks, percentiles and redesign ranking are deterministic code. The model only labels titles and writes one sentence, and the UI marks every AI sentence | `src/lib/visualDiff.real.test.ts` (ranking on real screenshots), `netlify/lib/services.test.ts` (rules first, model only for unknowns) |
+
+## Browser hardening
+
+- CSP: `default-src 'self'`; scripts only from self; images only from self and the screenshot CDN; `connect-src` limited to self, `api.netlify.com` and the CDN; `frame-src 'none'`; `frame-ancestors 'none'`; `form-action` self and `app.netlify.com`.
+- `Referrer-Policy: no-referrer`, so the `/year` URL never leaks in a Referer header, even in the instant before the fragment is stripped.
+- HSTS and `X-Content-Type-Options: nosniff`.
+- The token is kept in `sessionStorage`, so it's gone when the tab closes. Sign-out clears it.
+- No `dangerouslySetInnerHTML` anywhere. Deploy titles, commit messages and error messages are rendered as text.
+
+## What we accept
+
+- An XSS on our origin could read the token from session storage. The strict CSP and text-only rendering are the mitigations, and there are no third-party scripts.
+- Netlify OAuth tokens can't be narrowed in scope. Annales only ever issues GET requests to the API.

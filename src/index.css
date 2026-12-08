@@ -1,5 +1,5 @@
 @import '@fontsource-variable/public-sans/wght.css';
-@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
 @import 'tailwindcss';
 
 @theme {
@@ -76,7 +76,6 @@
     font-style: italic;
     font-size: var(--text-entry);
     line-height: var(--text-entry--line-height);
-    font-variation-settings: 'opsz' 24;
     max-width: 34ch;
     text-wrap: pretty;
   }

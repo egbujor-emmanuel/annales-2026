@@ -35,7 +35,7 @@ describe('loader', () => {
     const fetcher = fakeApi({
       '/api/v1/accounts': [{ id: 'acc', name: 'A', slug: 'a', type_name: 'Starter' }],
       '/api/v1/sites': [site('s1', '2026-06-01T00:00:00Z'), site('hidden', '2026-05-01T00:00:00Z'), site('stale', '2025-01-01T00:00:00Z')],
-      '/api/v1/sites/s1/deploys': [deploy('new', 's1', '2026-06-01T00:00:00Z'), deploy('older', 's1', '2025-12-31T00:00:00Z')],
+      '/api/v1/sites/s1/deploys': [{ ...deploy('building', 's1', '2026-06-02T00:00:00Z'), state: 'building' }, deploy('new', 's1', '2026-06-01T00:00:00Z'), deploy('older', 's1', '2025-12-31T00:00:00Z')],
       '/api/v1/sites/hidden/deploys': 403,
     })
     const state = await loadYear('tok', 2026, { fetcher, sleep: async () => {}, onProgress: (s) => progress.push(`${s.phase}:${s.sitesRead}`) })

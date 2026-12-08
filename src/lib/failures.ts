@@ -55,3 +55,8 @@ export function groupFailures(deploys: readonly Deploy[]): CauseGroup[] {
   }
   return [...groups.values()].sort((a, b) => b.count - a.count || a.cause.localeCompare(b.cause))
 }
+
+/** Deploys that reached an outcome. In-flight states (new, uploading, building, processing) aren't history yet. */
+export function isFinished(d: Pick<Deploy, 'state'>): boolean {
+  return d.state === 'ready' || d.state === 'error'
+}

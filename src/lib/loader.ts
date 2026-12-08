@@ -1,3 +1,4 @@
+import { isFinished } from './failures'
 import { NetlifyApiError, listAccounts, listDeploysSince, listSites, type NetlifyClientOptions } from './netlifyApi'
 import type { Account, Deploy, Site } from './types'
 
@@ -75,7 +76,7 @@ export async function loadYear(token: string, year: number, opts: LoadOptions = 
     for (let site = queue.shift(); site; site = queue.shift()) {
       if (opts.signal?.aborted) return
       try {
-        const deploys = (await listDeploysSince(site.id, since, token, opts)).filter((d) => Date.parse(d.created_at) < until)
+        const deploys = (await listDeploysSince(site.id, since, token, opts)).filter((d) => Date.parse(d.created_at) < until && isFinished(d))
         emit({ sitesRead: state.sitesRead + 1, siteYears: rankSiteYears([...state.siteYears, { site, deploys }]) })
       } catch (error: unknown) {
         if (error instanceof NetlifyApiError && (error.status === 403 || error.status === 404)) {

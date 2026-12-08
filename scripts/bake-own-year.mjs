@@ -16,7 +16,7 @@ for (let page = 1; page < 50; page += 1) {
 }
 
 const keep = deploys
-  .filter((d) => Date.parse(d.created_at) >= since)
+  .filter((d) => Date.parse(d.created_at) >= since && (d.state === 'ready' || d.state === 'error'))
   .map((d) => ({
     id: d.id,
     site_id: d.site_id,

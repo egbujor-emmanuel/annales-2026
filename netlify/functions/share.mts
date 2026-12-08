@@ -14,8 +14,13 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const id = context.params.id ?? ''
     if (!ID.test(id)) return fail('not_found', 404)
     if (!db) return fail('unavailable', 503)
-    const payload = await readShare(db, id)
-    return payload ? json(payload, 200, { 'cache-control': 'public, max-age=60' }) : fail('not_found', 404)
+    try {
+      const payload = await readShare(db, id)
+      return payload ? json(payload, 200, { 'cache-control': 'public, max-age=60' }) : fail('not_found', 404)
+    } catch (error: unknown) {
+      console.error('share_read_failed', error instanceof Error ? error.message : 'unknown')
+      return fail('unavailable', 503, 'The record did not load.')
+    }
   }
   const parsed = await parseJson(req, sharePayload)
   if (!parsed.ok) return parsed.response
