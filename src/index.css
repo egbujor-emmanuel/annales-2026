@@ -563,6 +563,16 @@
     z-index: -1;
     background: radial-gradient(closest-side, rgb(16 18 17 / 0.82), rgb(16 18 17 / 0));
   }
+  .tunnel-foot {
+    position: absolute;
+    bottom: calc(28px + 3.5rem);
+    left: 50%;
+    z-index: 2;
+    width: min(92vw, 60rem);
+    transform: translateX(-50%);
+    text-align: center;
+    text-shadow: 0 0 6px var(--color-stage), 0 1px 14px var(--color-stage);
+  }
   .tunnel-hint {
     position: absolute;
     bottom: 28px;
@@ -729,4 +739,24 @@
     white-space: nowrap;
     transform: translate(-50%, calc(-100% - 10px));
   }
+}
+
+/* Home reel height: shorter on phones so the sign-in button shares the first screen with the reel. */
+.home-stage {
+  --home-stage-h: clamp(250px, 40svh, 620px);
+}
+@media (min-width: 768px) {
+  .home-stage {
+    --home-stage-h: clamp(420px, 62svh, 620px);
+  }
+}
+
+/* Netlify's free-tier badge is fixed to the bottom-right corner; keep the last lines of every page clear of it. */
+body {
+  padding-bottom: 72px;
+}
+/* The dark pages (start page, film) own the whole canvas, including that bottom clearance. */
+body:has(.film),
+body:has(> #root > .bg-stage) {
+  background: var(--color-stage);
 }

@@ -20,12 +20,13 @@ export interface AiClient {
   explain(beforeUrl: string, afterUrl: string): Promise<{ line: string; usage: Usage }>
 }
 
-const classifySchema = z.object({ labels: z.array(z.enum(TITLE_LABELS)) })
+// Each label carries the number of the title it belongs to, so a dropped or extra item costs one title, not the batch.
+const classifySchema = z.object({ labels: z.array(z.object({ n: z.number().int(), label: z.enum(TITLE_LABELS) })) })
 const explainSchema = z.object({ line: z.string() })
 
 const CLASSIFY_INSTRUCTIONS = [
-  'You label deploy titles (usually commit messages) from a developer\'s Netlify history.',
-  'Return exactly one label per title, in the same order.',
+  "You label deploy titles (usually commit messages) from a developer's Netlify history.",
+  'Each title comes with a number n. Return one {n, label} item for every title, using the same n.',
   'feature: adds something users can see or use. fix: repairs a bug. content: copy, posts, images, data.',
   'chore: config, build, refactor, tooling, tests. dependency: package bumps. revert: undoes a change.',
   'merge: merge commits with no other meaning. other: anything else.',
@@ -36,6 +37,7 @@ const EXPLAIN_INSTRUCTIONS = [
   'Write one plain sentence, under 20 words, saying what visibly changed in the design or content.',
   'Name concrete things (the hero, the colour scheme, the navigation, a new section).',
   'Ignore any thin toolbar at the bottom edge. No praise, no guesses about intent, no exclamation marks.',
+  'If the page shows pictures or screenshots of other websites, call them images and do not describe what is inside them.',
   'If nothing meaningful changed, say "Small visual changes only."',
 ].join(' ')
 
@@ -62,6 +64,18 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
   return out
 }
 
+/** Lines numbered answers up with their titles. Unknown, repeated or missing numbers leave that title null. */
+export function alignLabels(count: number, items: readonly { n: number; label: TitleLabel }[]): (TitleLabel | null)[] {
+  const out: (TitleLabel | null)[] = new Array(count).fill(null)
+  const seen = new Set<number>()
+  for (const { n, label } of items) {
+    if (!Number.isInteger(n) || n < 0 || n >= count || seen.has(n)) continue
+    seen.add(n)
+    out[n] = label
+  }
+  return out
+}
+
 function usageOf(res: { usage?: { input_tokens?: number; output_tokens?: number } | null }): Usage {
   return { inputTokens: res.usage?.input_tokens ?? 0, outputTokens: res.usage?.output_tokens ?? 0 }
 }
@@ -77,27 +91,39 @@ export function gatewayClient(): AiClient | null {
           const res = await openai.responses.parse({
             model: MODEL,
             instructions: CLASSIFY_INSTRUCTIONS,
-            input: JSON.stringify(part),
+            input: JSON.stringify(part.map((title, n) => ({ n, title }))),
             text: { format: zodTextFormat(classifySchema, 'labels') },
             reasoning: { effort: 'none' },
           })
-          const parsed = res.output_parsed
-          // A list of the wrong length can't be lined up with the titles, so none of it is trusted.
-          if (!parsed || parsed.labels.length !== part.length) {
-            console.error('classify_shape', part.length, parsed?.labels.length ?? 0)
-            return { labels: part.map(() => null), usage: usageOf(res) }
-          }
-          return { labels: parsed.labels, usage: usageOf(res) }
+          const labels = alignLabels(part.length, res.output_parsed?.labels ?? [])
+          const missing = labels.filter((l) => l === null).length
+          if (missing > 0) console.error('classify_partial', part.length, missing)
+          return { labels, usage: usageOf(res) }
         } catch (error: unknown) {
           console.error('classify_batch_failed', error instanceof Error ? error.message : 'unknown')
           return { labels: part.map(() => null), usage: classifyEstimate(part) }
         }
       }
-      const results = await Promise.all(chunks(titles, CLASSIFY_CHUNK).map(batch))
-      return {
-        labels: results.flatMap((r) => r.labels),
-        usage: results.reduce((u, r) => addUsage(u, r.usage), { inputTokens: 0, outputTokens: 0 }),
+      const first = await Promise.all(chunks(titles, CLASSIFY_CHUNK).map(batch))
+      const labels = first.flatMap((r) => r.labels)
+      let usage = first.reduce((u, r) => addUsage(u, r.usage), { inputTokens: 0, outputTokens: 0 })
+      // One retry, only for the titles that came back without a label.
+      const gaps = labels.flatMap((l, i) => (l === null ? [i] : []))
+      if (gaps.length > 0) {
+        const again = await Promise.all(
+          chunks(
+            gaps.map((i) => titles[i]),
+            CLASSIFY_CHUNK,
+          ).map(batch),
+        )
+        usage = again.reduce((u, r) => addUsage(u, r.usage), usage)
+        again
+          .flatMap((r) => r.labels)
+          .forEach((l, k) => {
+            if (l) labels[gaps[k]] = l
+          })
       }
+      return { labels, usage }
     },
     async explain(beforeUrl, afterUrl) {
       const res = await openai.responses.parse({

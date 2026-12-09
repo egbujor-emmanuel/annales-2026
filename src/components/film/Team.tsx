@@ -30,13 +30,16 @@ interface TeamProps {
 
 export function Team({ deploys, members, membersFailed = false, accounts }: TeamProps) {
   const list = useMemo(() => people(deploys, members), [deploys, members])
+  const attributed = list.reduce((sum, p) => sum + p.count, 0)
   const teams = accounts.length
   return (
     <Chapter id="team" title="Who shipped it.">
       {list.length <= 1 ? (
         <p className="entry mt-6">
           {list.length === 1
-            ? `Every attributed deploy came from ${list[0].name}.`
+            ? attributed === deploys.length
+              ? `Every deploy came from ${list[0].name}.`
+              : `${list[0].name} is the only name Netlify recorded, on ${attributed.toLocaleString('en-GB')} of ${plural(deploys.length, 'deploy')}; the rest carry no name.`
             : membersFailed
               ? 'Your team’s member list didn’t load, so the names behind these deploys can’t be shown.'
               : 'Netlify didn’t record who made these deploys.'}
@@ -53,6 +56,11 @@ export function Team({ deploys, members, membersFailed = false, accounts }: Team
       )}
       {membersFailed && list.length > 0 && (
         <p className="mt-4 text-cap text-sil">Your team’s member list didn’t load, so deploys made from the Netlify UI or CLI may be missing from this list.</p>
+      )}
+      {list.length > 1 && attributed < deploys.length && (
+        <p className="mt-4 text-cap text-cinis">
+          Names are known for {attributed.toLocaleString('en-GB')} of {plural(deploys.length, 'deploy')}; the rest carry no name.
+        </p>
       )}
       <p className="mt-6 text-cap text-cinis">
         Across {plural(teams, 'team')} you belong to. Names come from your team’s member list and Git commits, and never leave this browser.

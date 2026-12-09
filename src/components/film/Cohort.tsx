@@ -33,7 +33,11 @@ function usePublicStanding(production: number): PublicStanding | null {
       .then((r) => (r.ok ? (r.json() as Promise<{ frames?: { site?: unknown; productionDeploys?: unknown }[] }>) : null))
       .then((d) => {
         if (!live || !d || !Array.isArray(d.frames)) return
-        setSites(d.frames.flatMap((f) => (typeof f.site === 'string' && typeof f.productionDeploys === 'number' ? [{ site: f.site, productionDeploys: f.productionDeploys }] : [])))
+        setSites(
+          d.frames.flatMap((f) =>
+            typeof f.site === 'string' && typeof f.productionDeploys === 'number' ? [{ site: f.site, productionDeploys: f.productionDeploys }] : [],
+          ),
+        )
       })
       .catch(() => undefined) // The reference line is optional; without the file the act simply doesn't show it.
     return () => {
@@ -64,16 +68,12 @@ export function Cohort({ accountIds, entry, waiting }: CohortProps) {
 
   return (
     <Chapter id="among-everyone" title="Where your year sits among other builders.">
-      {reference && (
-        <p className="entry mt-6 !max-w-[52ch]">
-          {referenceLine(entry.production, reference)}
-        </p>
-      )}
+      {reference && <p className="entry mt-6 !max-w-[52ch]">{referenceLine(entry.production, reference)}</p>}
       {phase.status !== 'done' && (
         <>
           <p className="measure mt-4 text-cinis">
-            Compare your year with every builder who has opened Annales. Only these eight counts are sent, under a one-way hash of your account id. No
-            names, sites or titles.{' '}
+            Compare your year with every builder who chose to add their counts here. Only these eight counts are sent, under a one-way hash of your account id.
+            No names, sites or titles.{' '}
             <Link href="/how#cohort" className="link">
               Exactly what’s stored
             </Link>

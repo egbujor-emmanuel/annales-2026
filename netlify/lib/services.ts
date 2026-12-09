@@ -55,6 +55,8 @@ export async function cohortSize(db: Db, year: number): Promise<number> {
   return Number(rows[0]?.n ?? 0)
 }
 
+/** Bumped when the explain prompt changes, so answers written under an older prompt aren't served. */
+const EXPLAIN_KEY = 'explain-v2'
 const titleKey = (title: string): string => cacheKey('classify-title', MODEL, title.trim())
 
 /**
@@ -104,7 +106,7 @@ export async function classifyTitles(db: Db, ai: AiClient | null, titles: string
 }
 
 export async function explainChange(db: Db, ai: AiClient | null, before: string, after: string): Promise<ExplainResponse> {
-  const key = cacheKey('explain', MODEL, [before, after])
+  const key = cacheKey(EXPLAIN_KEY, MODEL, [before, after])
   const cached = await readCache<{ line: string }>(db, key)
   if (cached) return { line: cached.line, source: 'cache' }
   if (!ai || !(await canSpend(db))) return { line: null, source: 'paused' }
@@ -140,7 +142,7 @@ export class ShareRefused extends Error {}
 export async function createShare(db: Db, payload: SharePayload): Promise<string> {
   const { rows } = await db.query<{ n: string | number }>('SELECT COUNT(*) AS n FROM shares')
   if (Number(rows[0]?.n ?? 0) >= MAX_SHARES) throw new ShareRefused('share_cap')
-  const keys = payload.redesigns.map((r) => cacheKey('explain', MODEL, [r.before, r.after]))
+  const keys = payload.redesigns.map((r) => cacheKey(EXPLAIN_KEY, MODEL, [r.before, r.after]))
   const lines = await readCacheMany<{ line: string | null }>(db, keys)
   const safe: SharePayload = { ...payload, redesigns: payload.redesigns.map((r, i) => ({ ...r, line: lines.get(keys[i])?.line ?? null })) }
   const id = shareId()

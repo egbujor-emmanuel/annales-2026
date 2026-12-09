@@ -1,11 +1,12 @@
 import type { Config } from '@netlify/functions'
 import type { HealthResponse } from '../../src/lib/contract'
 import { getDb } from '../lib/db'
-import { json } from '../lib/http'
+import { fail, json } from '../lib/http'
 import { ceilingMicroUsd, spentMicroUsd } from '../lib/ledger'
 import { cohortSize } from '../lib/services'
 
-export default async (): Promise<Response> => {
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return fail('method_not_allowed', 405)
   const ceiling = ceilingMicroUsd()
   const db = getDb()
   if (!db) return json({ ok: true, mode: 'no-database', aiSpentMicroUsd: null, aiCeilingMicroUsd: ceiling, cohortN: null } satisfies HealthResponse)

@@ -12,7 +12,11 @@ export function RecordChapter({ payload, waiting }: { payload: SharePayload | nu
     if (!payload || waiting) return
     setPhase({ status: 'sending' })
     const r = await callApi('/api/share', shareCreated, payload)
-    setPhase(r.ok ? { status: 'done', url: `${window.location.origin}/r/${r.data.id}`, copied: false } : { status: 'failed', text: failureText(r.status, 'The record wasn’t saved') })
+    setPhase(
+      r.ok
+        ? { status: 'done', url: `${window.location.origin}/r/${r.data.id}`, copied: false }
+        : { status: 'failed', text: failureText(r.status, 'The record wasn’t saved') },
+    )
   }
 
   const copy = async (url: string): Promise<void> => {
@@ -27,8 +31,8 @@ export function RecordChapter({ payload, waiting }: { payload: SharePayload | nu
   return (
     <Chapter id="record" title="Keep this year.">
       <p className="measure mt-4 text-cinis">
-        Publish a page for this year that anyone with the link can open: the time-lapse of {payload?.siteName ?? 'your main site'}, its redesigns, and its
-        totals. Nothing else from your account goes on it.
+        Publish a page for this year that anyone with the link can open: the time-lapse of {payload?.siteName ?? 'your main site'}
+        {payload && payload.redesigns.length > 0 ? ', its redesigns,' : ''} and its totals. Nothing else from your account goes on it.
       </p>
       {phase.status !== 'done' && (
         <div className="mt-8">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../components/Board'
+import { EndingLine } from '../components/film/EndingLine'
 import { Masthead } from '../components/Masthead'
 import { YearCarousel, type YearSlide } from '../components/YearCarousel'
 import { Calendar } from '../components/film/Calendar'
@@ -21,6 +22,7 @@ import { coatsFrom, sample, type Coat } from '../lib/timeline'
 import type { Member } from '../lib/types'
 import { summarizeYear } from '../lib/year'
 import { ScrollTrigger, useReducedMotion, useSmoothScroll } from '../motion'
+import { Link } from '../router'
 import { SignInButton } from './Home'
 
 const YEAR = new Date().getFullYear()
@@ -275,8 +277,22 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         <h1 className="t-year">{YEAR}</h1>
         <p className="entry mt-8">Your sites had no deploys in {YEAR} yet.</p>
         <p className="measure mt-4 text-cinis">
-          Annales read {plural(load.sitesActive, 'site')} touched this year out of {plural(load.sitesTotal, 'site')}. Ship something and come back: every deploy
+          Annales looked at {plural(load.sitesTotal, 'site')} on your account and found no deploy made this year. Ship something and come back: every deploy
           becomes a frame in the film.
+        </p>
+        <p className="measure mt-4 text-cinis">
+          Meanwhile, the{' '}
+          <Link href="/" className="link">
+            start page
+          </Link>{' '}
+          plays real {YEAR} deploys of 12 public open-source sites, and{' '}
+          <Link href="/r/UdiTWXujBJ" className="link">
+            a published record
+          </Link>{' '}
+          shows what a kept year looks like.{' '}
+          <button type="button" className="link" onClick={onSignOut}>
+            Sign out
+          </button>
         </p>
       </main>
     )
@@ -328,7 +344,8 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
       ) : (
         <>
           Then <SiteName name={main.site.name} />
-          {siteYears.length > 1 && main.site.id === busiestSite?.site.id ? ', your busiest,' : ''} went through {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
+          {siteYears.length > 1 && main.site.id === busiestSite?.site.id ? ', your busiest,' : ''} went through{' '}
+          {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
         </>
       )
     ) : (
@@ -354,10 +371,36 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
   const runLine =
     run && run.length > 1 ? `Your longest run was ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.` : null
 
+  // What was read from Netlify: inside the tunnel's first screen when there is one, so the opening shot carries it.
+  const readStatus = (
+    <section aria-label="What Annales read">
+      {!complete && (
+        <p className="text-cap text-cinis" role="status">
+          Still reading: {load.sitesRead} of {plural(load.sitesPlanned, 'site')} so far. The counts below grow as the rest arrive.
+        </p>
+      )}
+      {complete && load.phase !== 'done' && (
+        <p className="text-cap text-sil" role="status">
+          Netlify stopped answering after {plural(load.sitesRead, 'site')}, so this film covers only those. Reload the page to read the rest.
+        </p>
+      )}
+      <p className="mt-2 text-cap text-cinis">
+        Read from Netlify just now: {plural(load.sitesActive, 'site')} active this year of {plural(load.sitesTotal, 'site')}
+        {capped ? `; the ${load.sitesPlanned} most recently active are in this film` : ''}
+        {unfinished > 0 ? `; ${unfinished} of them had no finished build` : ''}
+        {load.sitesSkipped > 0 ? `; ${load.sitesSkipped} hidden from your token` : ''}
+        {load.sitesFailed > 0 ? `; ${load.sitesFailed} Netlify didn’t return, so they’re left out` : ''}.{' '}
+        <button type="button" className="link" onClick={onSignOut}>
+          Sign out
+        </button>
+      </p>
+    </section>
+  )
+
   return (
     <main>
       {tunnelFrames.length > 0 ? (
-        <Tunnel frames={tunnelFrames}>
+        <Tunnel frames={tunnelFrames} footer={readStatus}>
           <h1 id="opening" className="t-year">
             {YEAR}
           </h1>
@@ -371,29 +414,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
           <p className="entry mt-8 !max-w-[40ch]">{opening}</p>
         </section>
       )}
-
-      <section aria-label="What Annales read" className="mx-auto max-w-[1280px] px-4 pt-10 sm:px-8">
-        {!complete && (
-          <p className="text-cap text-cinis" role="status">
-            Still reading: {load.sitesRead} of {plural(load.sitesPlanned, 'site')} so far. The counts below grow as the rest arrive.
-          </p>
-        )}
-        {complete && load.phase !== 'done' && (
-          <p className="text-cap text-sil" role="status">
-            Netlify stopped answering after {plural(load.sitesRead, 'site')}, so this film covers only those. Reload the page to read the rest.
-          </p>
-        )}
-        <p className="mt-2 text-cap text-cinis">
-          Read from Netlify just now: {plural(load.sitesActive, 'site')} active this year of {plural(load.sitesTotal, 'site')}
-          {capped ? `; the ${load.sitesPlanned} most recently active are in this film` : ''}
-          {unfinished > 0 ? `; ${unfinished} of them had no finished build` : ''}
-          {load.sitesSkipped > 0 ? `; ${load.sitesSkipped} hidden from your token` : ''}
-          {load.sitesFailed > 0 ? `; ${load.sitesFailed} Netlify didn’t return, so they’re left out` : ''}.{' '}
-          <button type="button" className="link" onClick={onSignOut}>
-            Sign out
-          </button>
-        </p>
-      </section>
+      {tunnelFrames.length === 0 && <div className="mx-auto max-w-[1280px] px-4 pt-10 sm:px-8">{readStatus}</div>}
 
       {first && opener && (
         <section aria-labelledby="first-frame" className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-8 px-4 py-24 sm:px-8 md:grid-cols-12 md:py-32">
@@ -504,6 +525,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             And here’s where <SiteName name={siteName(ending.siteId)} /> ended up, on {dayMonth(ending.last.createdAt, OFFSET)}.
           </h2>
           <p className="act-sub">Its first and its latest version Netlify photographed this year, side by side.</p>
+          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} />
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>

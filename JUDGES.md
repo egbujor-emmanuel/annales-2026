@@ -21,9 +21,9 @@ The start page plays public sites' real 2026 deploys, and any published `/r/…`
 |---|---|---|
 | Netlify Database | "Among everyone": a standing among all builders, percentiles from 20 | [`netlify/lib/services.ts`](netlify/lib/services.ts) `submitCohort` |
 | Netlify Database | Public record pages `/r/<id>`, each showing how often it was opened and since when it’s been kept | `createShare`, `readShare` |
-| Netlify Database | AI answer cache, so a screenshot pair is never paid for twice | [`netlify/lib/cache.ts`](netlify/lib/cache.ts) |
+| Netlify Database | AI answer cache, so an answered question is never paid for again | [`netlify/lib/cache.ts`](netlify/lib/cache.ts) |
 | Netlify Database | Spend ledger that pauses AI before it can drain the project's credits | [`netlify/lib/ledger.ts`](netlify/lib/ledger.ts) |
-| AI Gateway | One-sentence vision explanation of each detected redesign | [`netlify/lib/ai.ts`](netlify/lib/ai.ts) `explain` |
+| AI Gateway | One-sentence vision explanation of each detected redesign, and of the ending's first-versus-latest pair | [`netlify/lib/ai.ts`](netlify/lib/ai.ts) `explain` |
 | AI Gateway | Typed labels for deploy titles the rules can't sort | [`netlify/lib/ai.ts`](netlify/lib/ai.ts) `classify` |
 
 Schema and migrations: [`netlify/database/migrations`](netlify/database/migrations). Invariants, each mapped to a test: [THREAT_MODEL.md](THREAT_MODEL.md).

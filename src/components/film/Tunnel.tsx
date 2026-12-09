@@ -17,6 +17,8 @@ export interface TunnelFrame {
 interface TunnelProps {
   frames: readonly TunnelFrame[]
   children: ReactNode
+  /** Shown near the bottom of the first screen, in front of the cards (e.g. what was read from Netlify). */
+  footer?: ReactNode
   hint?: string
 }
 
@@ -55,7 +57,7 @@ export function cardAt(i: number, n: number, p: number, mobile: boolean): { z: n
   return { z: far + (near - far) * local, opacity }
 }
 
-export function Tunnel({ frames, children, hint = 'Scroll to fly through your year' }: TunnelProps) {
+export function Tunnel({ frames, children, footer, hint = 'Scroll to fly through your year' }: TunnelProps) {
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLDivElement | null)[]>([])
@@ -132,6 +134,7 @@ export function Tunnel({ frames, children, hint = 'Scroll to fly through your ye
         <div ref={title} className="tunnel-title">
           {children}
         </div>
+        {footer && <div className="tunnel-foot">{footer}</div>}
         {!reduced && frames.length > 0 && (
           <p ref={hintRef} className="tunnel-hint">
             {hint}

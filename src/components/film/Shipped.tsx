@@ -25,9 +25,7 @@ const LABEL_TEXT: Record<TitleLabel, string> = {
 
 const SOURCE_TEXT: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket', cli: 'the CLI', api: 'the API' }
 
-type Labels =
-  | { status: 'loading' }
-  | { status: 'done'; counts: [TitleLabel, number][]; titled: number; ai: boolean; unsorted: number; aiFailed: boolean }
+type Labels = { status: 'loading' } | { status: 'done'; counts: [TitleLabel, number][]; titled: number; byAi: number; unsorted: number; aiFailed: boolean }
 
 /**
  * Sorts deploy titles: rules first, the model only for titles the rules can't place. It waits until every site is read
@@ -45,13 +43,15 @@ function useLabels(deploys: readonly Deploy[], ready: boolean): Labels {
     const finish = (aiFailed: boolean): void => {
       const counts = new Map<TitleLabel, number>()
       let unsorted = 0
+      let byAi = 0
       titles.forEach((t, i) => {
         const l = pre[i] ?? known.current.get(t)
         if (!l) unsorted += 1
+        else if (!pre[i]) byAi += 1
         counts.set(l ?? 'other', (counts.get(l ?? 'other') ?? 0) + 1)
       })
       const sorted = [...counts.entries()].sort((a, b) => Number(a[0] === 'other') - Number(b[0] === 'other') || b[1] - a[1])
-      if (!controller.signal.aborted) setLabels({ status: 'done', counts: sorted, titled: titles.length, ai: known.current.size > 0, unsorted, aiFailed })
+      if (!controller.signal.aborted) setLabels({ status: 'done', counts: sorted, titled: titles.length, byAi, unsorted, aiFailed })
     }
     const unknown = titlesToAsk(titles, pre, known.current, MAX_AI_TITLES)
     if (unknown.length === 0) {
@@ -113,9 +113,7 @@ export function Shipped({ deploys, summary, complete }: ShippedProps) {
             </p>
           )}
           {summary.buildSeconds !== null && summary.buildSeconds > 0 && <p className="measure">Netlify spent {hours(summary.buildSeconds)} building them.</p>}
-          {summary.agentDeploys > 0 && (
-            <p className="measure">Netlify Agent Runners made {plural(summary.agentDeploys, 'deploy')} of them for you.</p>
-          )}
+          {summary.agentDeploys > 0 && <p className="measure">Netlify Agent Runners made {plural(summary.agentDeploys, 'deploy')} of them for you.</p>}
           {known.length > 0 && (
             <p className="text-cap text-cinis">
               Triggered from {known.map((s) => `${SOURCE_TEXT[s.source] ?? s.source} (${s.count.toLocaleString('en-GB')})`).join(', ')}.
@@ -125,9 +123,15 @@ export function Shipped({ deploys, summary, complete }: ShippedProps) {
 
         <div className="md:col-span-6 md:col-start-7">
           <h3 className="text-body font-semibold">By what the deploy said it did</h3>
-          {labels.status === 'loading' && <p className="mt-4 text-cinis" role="status">Sorting deploy titles…</p>}
+          {labels.status === 'loading' && (
+            <p className="mt-4 text-cinis" role="status">
+              {complete ? 'Sorting deploy titles by what they say they did…' : 'Titles are sorted once every site has been read.'}
+            </p>
+          )}
           {labels.status === 'done' && labels.titled === 0 && (
-            <p className="mt-4 measure text-cinis">None of this year’s deploys carried a title or commit message, so there’s nothing to sort. Deploys from Git usually do.</p>
+            <p className="mt-4 measure text-cinis">
+              None of this year’s deploys carried a title or commit message, so there’s nothing to sort. Deploys from Git usually do.
+            </p>
           )}
           {labels.status === 'done' && labels.titled > 0 && (
             <>
@@ -142,11 +146,13 @@ export function Shipped({ deploys, summary, complete }: ShippedProps) {
               </ul>
               <p className="mt-5 text-cap text-cinis">
                 From {plural(labels.titled, 'titled deploy')}.
-                {labels.unsorted > 0 ? ` ${plural(labels.unsorted, 'title')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.` : ''}{' '}
+                {labels.unsorted > 0
+                  ? ` ${plural(labels.unsorted, 'title')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.`
+                  : ''}{' '}
                 Common patterns are sorted by rules
-                {labels.ai ? (
+                {labels.byAi > 0 ? (
                   <>
-                    ; the rest by AI.{' '}
+                    ; {plural(labels.byAi, 'deploy')} by AI.{' '}
                     <Link href="/how#ai" className="link">
                       How
                     </Link>

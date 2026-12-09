@@ -47,7 +47,7 @@ Every Netlify deploy is immutable. It keeps its own address, its build record an
 ## Why Netlify Database and AI Gateway are essential
 
 - **Netlify Database** holds the cohort that makes "among everyone" possible, the AI answer cache that keeps each screenshot pair from being paid for twice, the record pages, and the spend ledger that switches AI off before it can drain the project. Four tables, versioned migrations in [`netlify/database/migrations`](netlify/database/migrations). Without it there's no comparison, no sharing and no safe AI.
-- **AI Gateway** gives one-sentence vision explanations of each redesign and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
+- **AI Gateway** gives one-sentence vision explanations of each redesign and of how your site changed from its first to its latest version (the film's ending), and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
 
 ## Architecture
 

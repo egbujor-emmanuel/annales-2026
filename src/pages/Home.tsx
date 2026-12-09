@@ -8,7 +8,8 @@ import { commitHeadline, type OwnFrame, type PublicFrame } from '../lib/reel'
 import { Link } from '../router'
 
 const OFFSET = -new Date().getTimezoneOffset()
-const STAGE_HEIGHT = 'clamp(420px, 62svh, 620px)'
+// Shorter on phones, so the sign-in button is on the first screen with the reel (see .home-stage in index.css).
+const STAGE_HEIGHT = 'var(--home-stage-h)'
 const YEAR = new Date().getFullYear()
 
 export function SignInButton({ label = 'Sign in with Netlify' }: { label?: string }) {
@@ -72,10 +73,7 @@ export function Home() {
   const { publicYear, own, showOwn } = useReel(YEAR)
   const signedIn = own.status !== 'signed_out'
   const publicFrames = useMemo(() => (publicYear.status === 'ready' ? publicYear.data.frames : []), [publicYear])
-  const slides = useMemo(
-    () => (showOwn && own.status === 'ready' ? own.frames.map(ownSlide) : publicFrames.map(publicSlide)),
-    [showOwn, own, publicFrames],
-  )
+  const slides = useMemo(() => (showOwn && own.status === 'ready' ? own.frames.map(ownSlide) : publicFrames.map(publicSlide)), [showOwn, own, publicFrames])
   const sites = new Set(publicFrames.map((f) => f.site)).size
   const readOn = publicYear.status === 'ready' ? dayMonth(publicYear.data.readAt, OFFSET) : null
   const note = ownNote(own)
@@ -84,7 +82,7 @@ export function Home() {
     <div className="min-h-dvh bg-stage text-stage-ink">
       <Masthead tone="dark" />
       <main>
-        <section aria-label={showOwn ? `Your ${YEAR} on Netlify` : `${YEAR} on Netlify`} className="mt-4">
+        <section aria-label={showOwn ? `Your ${YEAR} on Netlify` : `${YEAR} on Netlify`} className="home-stage mt-4">
           {slides.length > 0 ? (
             <YearCarousel
               key={showOwn ? 'own' : 'public'}
@@ -104,18 +102,18 @@ export function Home() {
           )}
         </section>
 
-        <section className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-6 px-4 pb-16 pt-10 sm:px-8 md:grid-cols-12">
-          <h1 className="text-h2 font-semibold tracking-[-0.01em] text-balance md:col-span-6">
+        <section className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-5 px-4 pb-24 pt-6 sm:px-8 md:grid-cols-12 md:gap-y-6 md:pt-10">
+          <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.01em] text-balance md:col-span-6 md:text-h2">
             Netlify kept every version of everything you shipped this year. Annales plays it back.
           </h1>
-          <div className="md:col-span-5 md:col-start-8">
+          <div className="flex flex-col md:col-span-5 md:col-start-8 md:block">
             {signedIn ? (
               <>
-                <p className="measure opacity-85">
-                  The full film reads every site you touched in {YEAR}: the days they were redesigned, the builds that fought back, and where your
-                  year sits among other builders.
+                <p className="measure order-2 mt-6 opacity-85 md:order-none md:mt-0">
+                  The full film reads every site you touched in {YEAR}: the days they were redesigned, the builds that fought back, and where your year sits
+                  among other builders.
                 </p>
-                <div className="mt-6">
+                <div className="order-1 md:order-none md:mt-6">
                   <Link href="/year" className="btn-primary">
                     Play your whole year
                   </Link>
@@ -123,11 +121,11 @@ export function Home() {
               </>
             ) : (
               <>
-                <p className="measure opacity-85">
-                  Sign in and this reel becomes your own sites, deploy by deploy through {YEAR}. Annales finds the days they were redesigned, the
-                  builds that fought back, and where your year sits among other builders.
+                <p className="measure order-2 mt-6 opacity-85 md:order-none md:mt-0">
+                  Sign in and this reel becomes your own sites, deploy by deploy through {YEAR}. Annales finds the days they were redesigned, the builds that
+                  fought back, and where your year sits among other builders.
                 </p>
-                <div className="mt-6">
+                <div className="order-1 md:order-none md:mt-6">
                   <SignInButton />
                   <p className="mt-3 text-cap opacity-80">
                     Your Netlify token stays in this browser tab.{' '}
