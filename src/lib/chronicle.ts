@@ -88,6 +88,6 @@ export function referenceLine(c: ReferenceComparison): string | null {
   const leftOut =
     c.leftOut === 0
       ? ''
-      : ` ${c.leftOut === 1 ? 'One more site is' : `${c.leftOut} more sites are`} left out because Netlify’s public record of ${c.leftOut === 1 ? 'it' : 'them'} starts later.`
+      : ` ${c.leftOut === 1 ? 'One more site is' : `${c.leftOut} more sites are`} left out because Netlify’s kept record of ${c.leftOut === 1 ? 'it' : 'them'} starts later.`
   return standing + leftOut
 }

@@ -31,7 +31,7 @@ export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = nu
 
   const streakSite = streak ? (sites.get(streak.siteId)?.name ?? 'one site') : null
   return (
-    <Chapter id="hard-ones" title={`${plural(summary.failed, 'build')} broke along the way.`}>
+    <Chapter id="hard-ones" title={`${plural(summary.failed, 'build')} broke ${since ? `since ${since}` : 'along the way'}.`}>
       <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="space-y-8 md:col-span-5">
           <Figure

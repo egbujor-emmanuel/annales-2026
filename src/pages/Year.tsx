@@ -515,7 +515,9 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             {runLine && <p>{runLine}</p>}
             {busiestLine && <p>{busiestLine}</p>}
             {summary.nightDeploys > 0 && <p>{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
-            {!record.wholeYear && <p>Netlify no longer keeps deploys from before {recordFromText}, so those days can’t be shown.</p>}
+            {!record.wholeYear && (
+              <p>From before {recordFromText} Netlify keeps only each site’s published deploy and its latest on each branch, so those days are incomplete.</p>
+            )}
           </div>
         </div>
         <div className={closeUp ? 'mt-12 lg:col-span-7 lg:mt-2' : 'mt-12'}>
