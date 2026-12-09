@@ -63,3 +63,16 @@ export function cohortLine(
   }
   return [`${parts[0]} of ${group}`, ...parts.slice(1)].join(', ')
 }
+
+/** The cohort act's "for scale" line: the visitor's production deploys against the public reference sites. */
+export function referenceLine(
+  production: number,
+  r: { below: number; n: number; quietest: { site: string; count: number }; busiest: { site: string; count: number } },
+): string {
+  const made = `you made ${plural(production, 'production deploy')} this year`
+  const range = `between ${r.quietest.count.toLocaleString('en-GB')} (${r.quietest.site}) and ${r.busiest.count.toLocaleString('en-GB')} (${r.busiest.site})`
+  const sites = `${r.n} public open-source sites on the start page`
+  if (r.below === 0) return `For scale: ${made}. None of the ${sites} made fewer; they made ${range}.`
+  if (r.below === r.n) return `For scale: ${made}, more than all ${sites}. They made ${range}.`
+  return `For scale: ${made}, more than ${r.below} of the ${sites}. They made ${range}.`
+}

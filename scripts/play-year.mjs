@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 const [,, fixturePath, outDir, width = '1440', step = '700'] = process.argv
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'))
-const browser = await chromium.launch({ channel: 'chrome' })
+// PW_HOST_RULES works around networks whose DNS can't resolve Netlify's screenshot CDN (see playwright.config.ts).
+const browser = await chromium.launch({ channel: 'chrome', args: process.env.PW_HOST_RULES ? [`--host-resolver-rules=${process.env.PW_HOST_RULES}`] : [] })
 const page = await browser.newPage({ viewport: { width: Number(width), height: Number(width) < 600 ? 844 : 900 } })
 await page.addInitScript(() => sessionStorage.setItem('annales.token', 'e2e-token-0123456789abcdefghij'))
 await page.route('https://api.netlify.com/api/v1/**', async (route) => {

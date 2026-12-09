@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanTitle, cohortLine, dayMonth, entryFor, monthName, plural, shortMonth } from './chronicle'
+import { cleanTitle, cohortLine, referenceLine, dayMonth, entryFor, monthName, plural, shortMonth } from './chronicle'
 
 describe('chronicle', () => {
   it('dates in the visitor’s local calendar', () => {
@@ -34,5 +34,18 @@ describe('chronicle', () => {
     expect(cohortLine({ kind: 'too_few', n: 4, needed: 20, below: 2, above: 1 })).toBe('more than 2 of the 3 other builders so far, fewer than 1')
     expect(cohortLine({ kind: 'too_few', n: 3, needed: 20, below: 0, above: 0 })).toBe('level with all 2 other builders so far')
     expect(cohortLine({ kind: 'too_few', n: 2, needed: 20, below: 1, above: 0 })).toBe('more than the one other builder so far')
+  })
+})
+
+describe('referenceLine', () => {
+  const r = { n: 12, quietest: { site: 'pinia.vuejs.org', count: 23 }, busiest: { site: 'prometheus.io', count: 2566 } }
+  it('never says "more than 0"', () => {
+    expect(referenceLine(1, { ...r, below: 0 })).toBe(
+      'For scale: you made 1 production deploy this year. None of the 12 public open-source sites on the start page made fewer; they made between 23 (pinia.vuejs.org) and 2,566 (prometheus.io).',
+    )
+  })
+  it('names the share in the middle and "all" at the top', () => {
+    expect(referenceLine(300, { ...r, below: 7 })).toMatch(/^For scale: you made 300 production deploys this year, more than 7 of the 12 public/)
+    expect(referenceLine(3000, { ...r, below: 12 })).toMatch(/more than all 12 public open-source sites on the start page\./)
   })
 })

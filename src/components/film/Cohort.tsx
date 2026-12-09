@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { accountDigest, callApi, failureText } from '../../lib/apiClient'
-import { cohortLine, plural } from '../../lib/chronicle'
+import { cohortLine, referenceLine } from '../../lib/chronicle'
 import { publicStanding, type PublicStanding } from '../../lib/cohort'
 import { cohortResponse, type CohortMetric, type CohortResponse, type CohortSubmission } from '../../lib/contract'
 import { Link } from '../../router'
@@ -66,7 +66,7 @@ export function Cohort({ accountIds, entry, waiting }: CohortProps) {
     <Chapter id="among-everyone" title="Where your year sits among other builders.">
       {reference && (
         <p className="entry mt-6 !max-w-[52ch]">
-          {`For scale: you made ${plural(entry.production, 'production deploy')} this year, more than ${reference.below} of the ${reference.n} public open-source sites on the start page. They made between ${reference.quietest.count.toLocaleString('en-GB')} (${reference.quietest.site}) and ${reference.busiest.count.toLocaleString('en-GB')} (${reference.busiest.site}).`}
+          {referenceLine(entry.production, reference)}
         </p>
       )}
       {phase.status !== 'done' && (
