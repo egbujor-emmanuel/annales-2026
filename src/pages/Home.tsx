@@ -25,7 +25,7 @@ export function SignInButton({ label = 'Sign in with Netlify' }: { label?: strin
       </button>
       {blocked && (
         <p role="alert" className="mt-3 text-cap">
-          Sign-in only works on the live site, because Netlify accepts one registered address. Open Annales at tabula-k7r2.netlify.app.
+          Sign-in only works on the live site, because Netlify accepts one registered address. Open Annales at annales-app.netlify.app.
         </p>
       )}
     </div>

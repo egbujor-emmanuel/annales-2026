@@ -2,15 +2,15 @@
   "specVersion": "1.0",
   "host": {
     "displayName": "Annales",
-    "identifier": "did:web:tabula-k7r2.netlify.app"
+    "identifier": "did:web:annales-app.netlify.app"
   },
   "entries": [
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:tabula-k7r2.netlify.app:annales-api",
+      "identifier": "urn:air:annales-app.netlify.app:annales-api",
       "displayName": "Annales API",
       "type": "application/vnd.oai.openapi+json",
-      "url": "https://tabula-k7r2.netlify.app/api/openapi.json",
+      "url": "https://annales-app.netlify.app/api/openapi.json",
       "description": "The public HTTP API behind Annales, a year-in-review film built from a builder's Netlify deploy history: one-sentence explanations of the change between two Netlify deploy screenshots, labels for deploy titles, opt-in cohort percentiles stored in Netlify Database, and published record pages. It never accepts a Netlify token.",
       "capabilities": [
         "ExplainRedesign",
@@ -32,10 +32,10 @@
     },
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:tabula-k7r2.netlify.app:annales-guide",
+      "identifier": "urn:air:annales-app.netlify.app:annales-guide",
       "displayName": "Annales guide for agents",
       "type": "text/markdown",
-      "url": "https://tabula-k7r2.netlify.app/llms.txt",
+      "url": "https://annales-app.netlify.app/llms.txt",
       "description": "A plain-text map of Annales: what it reads from Netlify, how redesigns are found, where AI is used, and how to check each claim.",
       "tags": [
         "netlify",

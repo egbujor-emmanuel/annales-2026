@@ -2,7 +2,7 @@
 
 **Netlify kept every version of everything you shipped this year. Annales plays it back.**
 
-[Live app](https://tabula-k7r2.netlify.app) · [Judges, start here](https://tabula-k7r2.netlify.app/judges) · [How it works](https://tabula-k7r2.netlify.app/how) · [Threat model](THREAT_MODEL.md)
+[Live app](https://annales-app.netlify.app) · [Judges, start here](https://annales-app.netlify.app/judges) · [How it works](https://annales-app.netlify.app/how) · [Threat model](THREAT_MODEL.md)
 
 ## How to test (2 minutes, no setup)
 
@@ -10,7 +10,7 @@ Your own Netlify account is the test account. There's nothing to install and no 
 
 | Step | What to do | What you should see |
 |---|---|---|
-| 1 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
+| 1 | Open [annales-app.netlify.app](https://annales-app.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
 | 2 | Press **Sign in with Netlify** and approve | You're back on `/year`, and your sites load one by one |
 | 3 | Scroll | Your busiest site repaints itself through the year, one deploy at a time |
 | 4 | Keep scrolling | The redesigns, with a one-line AI description each, then what you shipped, the builds that failed, your team |
@@ -67,4 +67,4 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | The token never reaches our functions | [`netlify/lib/http.test.ts`](netlify/lib/http.test.ts), [`src/lib/apiClient.test.ts`](src/lib/apiClient.test.ts), e2e "never sends the token to /api" |
 | Cohort, cache and spend ceiling work against real Postgres | [`netlify/lib/services.test.ts`](netlify/lib/services.test.ts) (runs on `@netlify/database-dev`) |
 | Every invariant has a test | [THREAT_MODEL.md](THREAT_MODEL.md) |
-| AI Gateway and Netlify Database work in production | [`/api/health`](https://tabula-k7r2.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own year: [`/r/UdiTWXujBJ`](https://tabula-k7r2.netlify.app/r/UdiTWXujBJ) |
+| AI Gateway and Netlify Database work in production | [`/api/health`](https://annales-app.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own year: [`/r/UdiTWXujBJ`](https://annales-app.netlify.app/r/UdiTWXujBJ) |

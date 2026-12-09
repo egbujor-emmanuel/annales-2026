@@ -10,10 +10,10 @@ const TOKEN = 'abcdefghijklmnopqrstuvwxyz012345'
 
 describe('auth', () => {
   it('builds the implicit-grant URL with the registered client and redirect', () => {
-    const url = new URL(buildAuthorizeUrl('https://tabula-k7r2.netlify.app', 'st') as string)
+    const url = new URL(buildAuthorizeUrl('https://annales-app.netlify.app', 'st') as string)
     expect(url.origin + url.pathname).toBe('https://app.netlify.com/authorize')
     expect(url.searchParams.get('response_type')).toBe('token')
-    expect(url.searchParams.get('redirect_uri')).toBe('https://tabula-k7r2.netlify.app/year')
+    expect(url.searchParams.get('redirect_uri')).toBe('https://annales-app.netlify.app/year')
     expect(url.searchParams.get('client_id')).toBe('1_0wITMmOD4sRrdnVJuta9e-WvkLdZiFYl-y_bRg57A')
     expect(url.searchParams.get('state')).toBe('st')
   })
@@ -25,7 +25,7 @@ describe('auth', () => {
 
   it('accepts a token only when the state matches, and consumes the state', () => {
     const store = memory()
-    const url = new URL(beginSignIn('https://tabula-k7r2.netlify.app', store) as string)
+    const url = new URL(beginSignIn('https://annales-app.netlify.app', store) as string)
     const state = url.searchParams.get('state')
     expect(readFragment(`#access_token=${TOKEN}&token_type=Bearer&state=${state}`, store)).toEqual({ kind: 'token', token: TOKEN })
     expect(store.data.size).toBe(0)

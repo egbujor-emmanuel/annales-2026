@@ -4,7 +4,7 @@ Five minutes, using your own Netlify account. Nothing to install.
 
 | Time | Do this | What it shows |
 |---|---|---|
-| 0:00–0:30 | Open [tabula-k7r2.netlify.app](https://tabula-k7r2.netlify.app). | The reel is already playing real 2026 production deploys of 12 public open-source sites, read from Netlify's public deploy history. "Open this deploy" goes to that exact deploy's permanent address. Sign in and the reel becomes your own sites. |
+| 0:00–0:30 | Open [annales-app.netlify.app](https://annales-app.netlify.app). | The reel is already playing real 2026 production deploys of 12 public open-source sites, read from Netlify's public deploy history. "Open this deploy" goes to that exact deploy's permanent address. Sign in and the reel becomes your own sites. |
 | 0:30–1:00 | Press **Sign in with Netlify** and approve. | Netlify's own OAuth screen. The token stays in that browser tab. Our functions refuse any request that carries one. |
 | 1:00–2:00 | Watch your sites load, then scroll the time-lapse. | Your busiest site repaints itself through 2026, one production deploy at a time. Click any point on the ruler to jump there. **Open this version** goes to that deploy's permanent address. |
 | 2:00–3:00 | Keep scrolling to **The redesigns**. | A Web Worker compared every pair of screenshots in your browser by pixel. The biggest jumps are shown before and after. A sentence marked *Written by AI* describes each one (AI Gateway, vision, cached in Netlify Database). |
@@ -31,5 +31,5 @@ Schema and migrations: [`netlify/database/migrations`](netlify/database/migratio
 ## Check it yourself
 
 - `GET /api/health` reports the AI mode and spend against its ceiling.
-- [`/llms.txt`](https://tabula-k7r2.netlify.app/llms.txt) describes the app for AI agents.
+- [`/llms.txt`](https://annales-app.netlify.app/llms.txt) describes the app for AI agents.
 - [REPRODUCE.md](REPRODUCE.md) runs the full gate from a clean clone.
