@@ -10,7 +10,10 @@ export interface RecordWindow {
   from: string
   /** The retention period it comes from, or null when Netlify didn't report one. */
   days: number | null
-  /** True when the window reaches back to 1 January, so the whole year is on record. */
+  /**
+   * True when nothing from the year can have been deleted: the window reaches back to 1 January, or every site
+   * was created inside it, so there was nothing older to delete.
+   */
   wholeYear: boolean
 }
 
@@ -25,13 +28,17 @@ function commonRetention(sites: readonly { deploy_retention_in_days?: number | n
   return best?.[0] ?? null
 }
 
-export function recordWindow(sites: readonly { deploy_retention_in_days?: number | null }[], year: number, now: number): RecordWindow {
+type WindowSite = { deploy_retention_in_days?: number | null; created_at?: string | null }
+
+export function recordWindow(sites: readonly WindowSite[], year: number, now: number): RecordWindow {
   const yearStart = Date.UTC(year, 0, 1)
   const days = commonRetention(sites)
   if (days === null) return { from: isoDate(yearStart), days: null, wholeYear: true }
   const today = Math.floor(now / DAY_MS) * DAY_MS
   const from = Math.max(yearStart, today - days * DAY_MS)
-  return { from: isoDate(from), days, wholeYear: from <= yearStart }
+  const created = sites.map((s) => Date.parse(s.created_at ?? ''))
+  const allNewer = created.length > 0 && created.every((c) => Number.isFinite(c) && c >= from)
+  return { from: isoDate(from), days, wholeYear: from <= yearStart || allNewer }
 }
 
 export function isoDate(ms: number): string {

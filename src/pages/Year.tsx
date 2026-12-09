@@ -337,7 +337,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
   const recordFromText = dayMonth(`${record.from}T12:00:00Z`, 0)
   const recordNote = record.wholeYear
     ? null
-    : `Netlify keeps deploys for ${record.days} days, so this record runs from ${recordFromText}; older deploys were deleted, apart from the latest one on each branch.`
+    : `Netlify keeps deploys for ${record.days} days, so this record runs from ${recordFromText}; older deploys aren’t kept, apart from each site’s published deploy and its latest successful deploy on each branch.`
   // Sites touched this year whose only deploys were cancelled, skipped or still building.
   const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - load.sitesFailed - siteYears.length)
   const productionDates = allDeploys.filter((d) => d.context === 'production' && d.state === 'ready').map((d) => d.created_at)
@@ -447,10 +447,12 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
               {siteName(opener.site_id)}
               {quoted(opener.title) ? `, ${quoted(opener.title)}` : ''}.{' '}
               {dayMonth(opener.created_at, OFFSET) === dayMonth(first.createdAt, OFFSET) && first.siteId === opener.site_id
-                ? 'The first version Netlify photographed this year.'
+                ? record.wholeYear
+                  ? 'The first version Netlify photographed this year.'
+                  : 'The oldest version Netlify still has a photograph of.'
                 : first.siteId === opener.site_id
-                  ? `Netlify first photographed it on ${dayMonth(first.createdAt, OFFSET)}; that’s the picture here.`
-                  : `That deploy has no photograph. Netlify’s first of the year came on ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
+                  ? `${record.wholeYear ? 'Netlify first photographed it on' : 'The oldest photograph Netlify keeps of it is from'} ${dayMonth(first.createdAt, OFFSET)}; that’s the picture here.`
+                  : `That deploy has no photograph. ${record.wholeYear ? 'Netlify’s first of the year came on' : 'The oldest photograph Netlify keeps is from'} ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
             </p>
           </div>
           <figure className="md:col-span-8">
@@ -469,7 +471,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
                 <a className="link" href={first.permalink} target="_blank" rel="noopener noreferrer">
                   Open this version
                 </a>
-                <span className="text-cinis"> (Netlify still serves every deploy at its own address)</span>
+                <span className="text-cinis"> (Netlify still serves this deploy at its own address)</span>
               </figcaption>
             )}
           </figure>
@@ -513,11 +515,11 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             {runLine && <p>{runLine}</p>}
             {busiestLine && <p>{busiestLine}</p>}
             {summary.nightDeploys > 0 && <p>{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
-            {!record.wholeYear && <p>Days before {recordFromText} look empty because Netlify no longer keeps those deploys, not because nothing shipped.</p>}
+            {!record.wholeYear && <p>Netlify no longer keeps deploys from before {recordFromText}, so those days can’t be shown.</p>}
           </div>
         </div>
         <div className={closeUp ? 'mt-12 lg:col-span-7 lg:mt-2' : 'mt-12'}>
-          <Calendar days={days} run={run} busiestMonth={summary.busiestMonth?.month ?? null} />
+          <Calendar days={days} run={run} busiestMonth={summary.busiestMonth?.month ?? null} recordFrom={record.wholeYear ? null : record.from} />
         </div>
       </section>
 
@@ -530,7 +532,14 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         endsChanged={ending?.siteId === main.site.id ? endsChanged : null}
       />
       <Shipped deploys={allDeploys} summary={summary} complete={complete} />
-      <HardOnes deploys={allDeploys} summary={summary} sites={sites} offsetMinutes={OFFSET} recovery={recovery} />
+      <HardOnes
+        deploys={allDeploys}
+        summary={summary}
+        sites={sites}
+        offsetMinutes={OFFSET}
+        recovery={recovery}
+        since={record.wholeYear ? null : recordFromText}
+      />
       <Team deploys={allDeploys} members={members} membersFailed={membersFailed} accounts={load.accounts} />
       <Cohort
         accountIds={load.accounts.map((a) => a.id)}
@@ -575,7 +584,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
                   />
                 </div>
                 <figcaption className="mt-3">
-                  <span className="font-semibold">{i === 0 ? 'First' : 'Latest'}</span>
+                  <span className="font-semibold">{i === 0 ? (record.wholeYear ? 'First' : 'Oldest kept') : 'Latest'}</span>
                   <span className="text-cinis">
                     , {dayMonth(c.createdAt, OFFSET)}
                     {quoted(c.title) ? `: ${quoted(c.title)}` : ''}

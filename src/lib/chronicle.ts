@@ -65,7 +65,6 @@ export function cohortLine(
   return [`${parts[0]} of ${group}`, ...parts.slice(1)].join(', ')
 }
 
-/** The cohort act's "for scale" line: the visitor's production deploys against the public reference sites. */
 /** The visitor's production deploys beside the public reference sites', counted over the same days. */
 export function referenceLine(c: ReferenceComparison): string | null {
   if (c.sites.length === 0) return null
@@ -74,7 +73,7 @@ export function referenceLine(c: ReferenceComparison): string | null {
   const busiest = c.sites[c.sites.length - 1]
   const n = c.sites.length
   const below = c.sites.filter((s) => s.count < c.mine).length
-  const made = `For scale: from ${day(c.from)} to ${day(c.to)} you made ${plural(c.mine, 'production deploy')}`
+  const made = `For scale: from ${day(c.from)} to ${day(c.to)} you made ${plural(c.mine, 'production deploy')} that went live`
   const sites = `${n} public open-source ${n === 1 ? 'site' : 'sites'} on the start page`
   const range =
     n === 1

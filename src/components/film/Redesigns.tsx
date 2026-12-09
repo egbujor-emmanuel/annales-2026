@@ -92,7 +92,7 @@ function Moment({
             <>
               {line.res.line}{' '}
               <Link href="/how#ai" className="ai-mark link">
-                Written by AI
+                Read by AI
               </Link>
             </>
           )}

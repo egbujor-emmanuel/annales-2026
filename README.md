@@ -10,7 +10,7 @@ Your own Netlify account is the test account. There's nothing to install and no 
 
 | Step | What to do | What you should see |
 |---|---|---|
-| 1 | Open [annales-app.netlify.app](https://annales-app.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
+| 1 | Open [annales-app.netlify.app](https://annales-app.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its own deploy address. Sign in and it becomes your own deploys |
 | 2 | Press **Sign in with Netlify** and approve | You're back on `/year`, and your sites load one by one |
 | 3 | Scroll | You fly through a tunnel of your own deploy screenshots, then see the first version of the year and your busiest photographed site's reel, version by version |
 | 4 | Keep scrolling | Every day of your year as a calendar (longest run, busiest day with its real commit titles), the redesigns with a one-line AI description each, what you shipped, the builds that failed, your team, and your first and latest versions side by side |
@@ -30,24 +30,24 @@ npm run e2e              # Playwright at 390, 768 and 1440 px, with axe
 
 ## What it does
 
-Every Netlify deploy is immutable. It keeps its own address, its build record and a screenshot of how the site looked. Annales reads that record for this year and turns it into a short film, told in acts:
+Every Netlify deploy is immutable. It keeps its own address, its build record and a screenshot of how the site looked. Annales reads that record for this year and turns it into a short film, told in acts. Netlify deletes deploys after each site’s retention period (this team’s Free sites report 90 days), so the film covers as much of the year as Netlify still keeps and says where that starts:
 
 1. **The opening.** Scroll flies you through a tunnel of your year's own deploy screenshots.
 2. **It started on…** The first version Netlify photographed this year, with its commit title.
-3. **The reel.** Your busiest site that Netlify photographed (it says so when that isn’t your busiest overall), version by version, in a 3D lens reel; each frame opens at its permanent address.
+3. **The reel.** Your busiest site that Netlify photographed (it says so when that isn’t your busiest overall), version by version, in a 3D lens reel; each frame opens at its own deploy address.
 4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles. A year that fits in a month or two is drawn close-up, with each day's deploy count.
-5. **The redesigns.** A Web Worker compares each version of that site with the one before it (up to 160 screenshots, sampled evenly) in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
+5. **The redesigns.** A Web Worker compares each version of that site with the one before it (up to 160 screenshots, sampled evenly) in your browser and stops on the biggest visual changes. A vision model reads the colour scheme and layout of both versions from fixed choices, and code writes the sentence. Every version Netlify still keeps opens at its own address.
 6. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
 7. **The hard ones.** Failed builds grouped by cause, the longest losing streak, and the deploy that got it building again. Cancelled builds aren't counted as failures.
 8. **Your team.** Who shipped what, from your team's member list and Git committers. Names never leave the browser.
-9. **Among everyone.** Your production deploys set against the 12 public sites on the start page, then an opt-in comparison with every builder who has used Annales. From 20 builders it’s a percentile; below that, a plain standing ("more than 2 of the 3 other builders so far"), with n always shown.
+9. **Among everyone.** Your production deploys set against the public sites on the start page whose kept record covers the same days, then an opt-in comparison with every builder who has used Annales. From 20 builders it’s a percentile; below that, a plain standing ("more than 2 of the 3 other builders so far"), with n always shown.
 10. **The ending.** Your first and latest versions side by side.
 11. **Your record.** An opt-in public page with the time-lapse, the redesigns and your totals.
 
 ## Why Netlify Database and AI Gateway are essential
 
 - **Netlify Database** holds the cohort that makes "among everyone" possible, the AI answer cache that keeps each screenshot pair from being paid for twice, the record pages, and the spend ledger that switches AI off before it can drain the project. Four tables, versioned migrations in [`netlify/database/migrations`](netlify/database/migrations). Without it there's no comparison, no sharing and no safe AI.
-- **AI Gateway** gives one-sentence vision explanations of each redesign and of how your site changed from its first to its latest version (the film's ending), and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
+- **AI Gateway** reads the colour scheme and layout of both versions of each redesign, and of your site's first and latest version (the film's ending), from fixed choices that code turns into one sentence, and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
 
 ## Architecture
 

@@ -10,6 +10,8 @@ import { useReducedMotion } from '../motion'
 import { SignInButton } from './Home'
 
 const FRAME_MS = 420
+/** Annales's own build-week record, linked from the empty state and /judges. */
+const SAMPLE_RECORD_ID = 'UdiTWXujBJ'
 type Load = { status: 'loading' } | { status: 'ready'; data: ShareRecord } | { status: 'missing' } | { status: 'failed' }
 
 export default function Record({ id }: { id: string }) {
@@ -110,6 +112,7 @@ export default function Record({ id }: { id: string }) {
                 Kept in Netlify Database since {new Date(load.data.keptSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })};
                 loaded {plural(load.data.views, 'time')}.
               </p>
+              {id === SAMPLE_RECORD_ID && <p className="mt-3 text-cap text-cinis">This is Annales’s own build week, published by the team that made it.</p>}
             </div>
             {load.data.redesigns.length > 0 && (
               <section className="md:col-span-12" aria-labelledby="rd">
@@ -137,7 +140,7 @@ export default function Record({ id }: { id: string }) {
                           <p className="mt-3 measure">
                             {r.line}{' '}
                             <Link href="/how#ai" className="ai-mark link">
-                              Written by AI
+                              Read by AI
                             </Link>
                           </p>
                         )}

@@ -56,7 +56,7 @@ export async function cohortSize(db: Db, year: number): Promise<number> {
 }
 
 /** Bumped when the explain prompt changes, so answers written under an older prompt aren't served. */
-const EXPLAIN_KEY = 'explain-v3'
+const EXPLAIN_KEY = 'explain-v7'
 const titleKey = (title: string): string => cacheKey('classify-title', MODEL, title.trim())
 
 /**

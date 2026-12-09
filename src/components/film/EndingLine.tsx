@@ -59,7 +59,7 @@ function Described({ before, after }: { before: string; after: string }) {
       <p className="entry mt-8 !max-w-[46ch]">
         {line.line}{' '}
         <Link href="/how#ai" className="ai-mark link">
-          Written by AI
+          Read by AI
         </Link>
       </p>
     )

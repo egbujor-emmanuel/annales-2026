@@ -564,6 +564,13 @@
     max-width: 30ch;
     text-shadow: 0 0 6px var(--color-stage), 0 2px 24px var(--color-stage);
   }
+  /* Small print over flying screenshots needs its own ground to stay readable. */
+  .tunnel-title .act-sub {
+    margin: 1rem auto 0;
+    padding: 10px 14px 12px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-stage) 88%, transparent);
+  }
   .tunnel-title::before {
     content: '';
     position: absolute;

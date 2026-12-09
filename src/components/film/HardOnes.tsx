@@ -12,16 +12,18 @@ interface HardOnesProps {
   offsetMinutes: number
   /** The build that ended the longest failed streak, when it ended in a success. */
   recovery?: Deploy | null
+  /** When Netlify no longer keeps the whole year: the first day it still holds, as display text. */
+  since?: string | null
 }
 
-export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null }: HardOnesProps) {
+export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null, since = null }: HardOnesProps) {
   const groups = groupFailures(deploys)
   const streak = summary.longestFailStreak
   const max = Math.max(1, ...groups.map((g) => g.count))
 
   if (summary.failed === 0) {
     return (
-      <Chapter id="hard-ones" title="Not one build failed this year.">
+      <Chapter id="hard-ones" title={since ? `No failed build on record since ${since}.` : 'Not one build failed this year.'}>
         <p className="mt-4 text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>
       </Chapter>
     )

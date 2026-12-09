@@ -10,11 +10,11 @@ const STEPS: [string, string][] = [
   ['0:30', 'Sign in with your Netlify account. Netlify asks for permission; the token comes back to this browser tab only.'],
   [
     '1:00',
-    'Watch your year load site by site, then scroll: a tunnel of your own deploy screenshots, the first version of your year, your busiest photographed site version by version, and every day of the year as a calendar.',
+    'Watch your year load site by site, then scroll: a tunnel of your own deploy screenshots, the first version of your year Netlify still keeps, your busiest photographed site version by version, and every day of the year as a calendar.',
   ],
   [
     '2:00',
-    'The redesigns: Annales compares up to 160 screenshots of your busiest photographed site, spread across the year, in your browser and stops on the biggest changes. A model describes each one in a sentence. Open any version: Netlify still serves it.',
+    'The redesigns: Annales compares up to 160 screenshots of your busiest photographed site, spread across the year, in your browser and stops on the biggest changes. A vision model reads each one’s colours and layout, and code writes the sentence. Open any version: Netlify still serves it.',
   ],
   ['3:00', 'What you shipped and the hard ones: deploy titles sorted by rules and AI, failed builds grouped by cause, the longest losing streak.'],
   ['4:00', 'Add your counts to the cohort and see where your year sits, with n shown. Publish a record page and open it in a private window.'],
@@ -47,7 +47,7 @@ export default function Judges() {
             Every number about your year is computed in your browser from your Netlify account. The cohort standing is counted in Netlify Database, and the
             comparison with the public sites uses their public deploy record. Unknown values show as a dash, never a guess.
           </li>
-          <li>Redesigns are found by a deterministic pixel comparison. The AI only writes the sentence, and every AI sentence is marked.</li>
+          <li>Redesigns are found by a deterministic pixel comparison. The AI only picks each version’s colour scheme and layout from fixed choices; code writes the sentence, and every such sentence is marked.</li>
           <li>Percentiles appear only once 20 builders have joined; until then you see how many builders are ahead of you and behind.</li>
           <li>
             The token never reaches our functions; they refuse any request carrying one.{' '}

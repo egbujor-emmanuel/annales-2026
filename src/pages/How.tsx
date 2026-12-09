@@ -25,9 +25,10 @@ export default function How() {
           </p>
           <p>Annales’s own functions never receive the token. They refuse any request that carries one, and that rule has its own tests.</p>
           <p>
-            Netlify deletes old deploys after each site’s retention period (90 days on the Free plan today; each site reports its own), keeping the published
-            deploy and the latest one on each branch. So the film covers the part of the year Netlify still keeps, and says where that starts. The comparison
-            with the public sites on the start page counts both sides over the same days.
+            Netlify deletes old deploys after each site’s retention period. Each site reports its own to the API (this team’s Free sites report 90 days), and
+            Netlify keeps the deploy currently published, the most recent successful production deploy and the most recent successful deploy of each branch. So
+            the film covers the part of the year Netlify still keeps, and says where that starts. A site created inside that period has lost nothing, so its
+            year counts as whole. The comparison with the public sites on the start page counts both sides over the same days.
           </p>
 
           <h2 id="redesigns" className="pt-6 text-body font-semibold">
@@ -44,7 +45,8 @@ export default function How() {
           </h2>
           <p>
             Two places, both through Netlify AI Gateway, and only to write words. A small vision model looks at the before and after screenshots of each
-            redesign, and the first and latest versions in the ending, and writes one sentence about what changed. Deploy titles that the built-in rules can’t
+            redesign, and the first and latest versions in the ending. It only picks from fixed choices (each version’s colour scheme and layout, and what
+            changed most), so it can’t name anything that isn’t on the page; code turns those choices into the sentence you read, marked Read by AI. Deploy titles that the built-in rules can’t
             sort are labelled too: the 240 most common, in small batches. Each answered title is cached, so asking about it again costs nothing. Every number,
             ranking and comparison is computed by code, never by the model.
           </p>

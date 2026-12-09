@@ -48,12 +48,12 @@ describe('referenceLine', () => {
   const c = { from: '2026-09-10', to: '2026-12-08', sites, leftOut: 0 }
   it('names the span both sides are counted over, and never says "more than 0"', () => {
     expect(referenceLine({ ...c, mine: 1 })).toBe(
-      'For scale: from 10 September to 8 December you made 1 production deploy. Over the same days, none of the 3 public open-source sites on the start page made fewer; they made between 9 (babeljs.io) and 900 (prometheus.io).',
+      'For scale: from 10 September to 8 December you made 1 production deploy that went live. Over the same days, none of the 3 public open-source sites on the start page made fewer; they made between 9 (babeljs.io) and 900 (prometheus.io).',
     )
   })
   it('names the share in the middle and "all" at the top', () => {
     expect(referenceLine({ ...c, mine: 61 })).toMatch(
-      /you made 61 production deploys, more than 2 of the 3 public open-source sites on the start page over the same days\. They made/,
+      /you made 61 production deploys that went live, more than 2 of the 3 public open-source sites on the start page over the same days\. They made/,
     )
     expect(referenceLine({ ...c, mine: 5000 })).toMatch(/more than all 3 public open-source sites on the start page over the same days\./)
   })

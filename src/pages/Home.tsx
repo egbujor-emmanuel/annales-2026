@@ -144,7 +144,7 @@ export function Home() {
               ? 'Every frame is one of your own deploys this year, from your most recently updated sites, with the screenshot Netlify took after it.'
               : (note ?? '') +
                 (publicYear.status === 'ready'
-                  ? `${note ? ' ' : ''}Every frame is a real production deploy of a public open-source site, opened at its permanent Netlify address. The counts come from Netlify’s public deploy history, read on ${readOn}.`
+                  ? `${note ? ' ' : ''}Every frame is a real production deploy of a public open-source site, opened at its own Netlify deploy address. The counts come from Netlify’s public deploy history, read on ${readOn}.`
                   : '')}
           </p>
         </section>

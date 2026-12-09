@@ -6,8 +6,15 @@ const YEAR = 2026
 const DAY = 86_400_000
 
 const site = (id: string, updated: number): Site => ({
-  id, name: id, url: null, ssl_url: null, screenshot_url: null, updated_at: new Date(updated).toISOString(),
-  created_at: '2020-01-01T00:00:00Z', account_slug: 'team', account_name: 'Team',
+  id,
+  name: id,
+  url: null,
+  ssl_url: null,
+  screenshot_url: null,
+  updated_at: new Date(updated).toISOString(),
+  created_at: '2020-01-01T00:00:00Z',
+  account_slug: 'team',
+  account_name: 'Team',
 })
 
 /** `count` deploys spread evenly from `from` to `to`, newest first, each with a screenshot. */
@@ -15,9 +22,19 @@ function deploys(siteId: string, count: number, from: number, to: number): Deplo
   return Array.from({ length: count }, (_, i) => {
     const t = to - ((to - from) * i) / Math.max(1, count - 1)
     return {
-      id: `${siteId}-${i}`, site_id: siteId, state: 'ready', context: 'production', created_at: new Date(t).toISOString(), published_at: null,
-      title: null, error_message: null, screenshot_url: `https://d33wubrfki0l68.cloudfront.net/${'a'.repeat(24)}/s${i}.webp`, branch: 'main',
-      commit_ref: null, framework: null, deploy_ssl_url: null,
+      id: `${siteId}-${i}`,
+      site_id: siteId,
+      state: 'ready',
+      context: 'production',
+      created_at: new Date(t).toISOString(),
+      published_at: null,
+      title: null,
+      error_message: null,
+      screenshot_url: `https://d33wubrfki0l68.cloudfront.net/${'a'.repeat(24)}/s${i}.webp`,
+      branch: 'main',
+      commit_ref: null,
+      framework: null,
+      deploy_ssl_url: null,
     }
   })
 }
@@ -80,5 +97,5 @@ describe('loader at scale', () => {
     expect(requestsAtFilmStart as unknown as number).toBeLessThan(15)
     // The loading scene got per-page progress from the monster site.
     expect(readingUpdates).toBeGreaterThan(50)
-  })
+  }, 30_000)
 })

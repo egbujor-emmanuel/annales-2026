@@ -3,6 +3,7 @@ import { zodTextFormat } from 'openai/helpers/zod'
 import { z } from 'zod'
 import { TITLE_LABELS } from '../../src/lib/contract'
 import type { TitleLabel } from '../../src/lib/types'
+import { EXPLAIN_INSTRUCTIONS, explainLine, explainSchema } from './explain-line'
 
 export const MODEL = 'gpt-5.4-nano'
 
@@ -33,7 +34,6 @@ export const titleKey = (i: number): string => `t${i}`
 export function classifySchemaFor(count: number) {
   return z.object(Object.fromEntries(Array.from({ length: count }, (_, i) => [titleKey(i), labelSchema])))
 }
-const explainSchema = z.object({ line: z.string() })
 
 const CLASSIFY_INSTRUCTIONS = [
   "You label deploy titles (usually commit messages) from a developer's Netlify history.",
@@ -41,16 +41,6 @@ const CLASSIFY_INSTRUCTIONS = [
   'feature: adds something users can see or use. fix: repairs a bug. content: copy, posts, images, data.',
   'chore: config, build, refactor, tooling, tests. dependency: package bumps. revert: undoes a change.',
   'merge: merge commits with no other meaning. other: anything else.',
-].join(' ')
-
-const EXPLAIN_INSTRUCTIONS = [
-  'You see two screenshots of the same website, before and after, and a pixel comparison has already found that they differ.',
-  'First rule: a page may display pictures of other websites (screenshots, previews, galleries, carousels).',
-  'Treat each such picture as one image. Never describe the text, diagrams, search bars or buttons inside it, and never present its contents as part of this site.',
-  "Describe only this page's own structure: layout, colour scheme, navigation, headings and sections.",
-  'Mention only changes you can clearly see when comparing the two. Leave out anything you are unsure of, and never say an element moved unless its position plainly differs.',
-  'Write one plain sentence under 20 words. No praise, no guesses about intent, no exclamation marks. Ignore any thin toolbar at the bottom edge.',
-  'If you cannot name a clear change in the page itself, say "Small visual changes only."',
 ].join(' ')
 
 /** Titles per model call. Small batches come back in the right shape far more often than one long list. */
@@ -153,11 +143,11 @@ export function gatewayClient(): AiClient | null {
           },
         ],
         text: { format: zodTextFormat(explainSchema, 'explanation') },
-        reasoning: { effort: 'none' },
+        reasoning: { effort: 'low' },
       })
-      const line = res.output_parsed?.line.trim()
-      if (!line) throw new Error('explain_empty')
-      return { line: line.slice(0, 240), usage: usageOf(res) }
+      const answer = res.output_parsed
+      if (!answer) throw new Error('explain_empty')
+      return { line: explainLine(answer), usage: usageOf(res) }
     },
   }
 }

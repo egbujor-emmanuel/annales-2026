@@ -7,6 +7,8 @@ interface CalendarProps {
   days: readonly DayCell[]
   run: DayRun | null
   busiestMonth: number | null
+  /** First day (ISO date) Netlify still keeps, when it no longer keeps the whole year; months before it are unknown, not empty. */
+  recordFrom?: string | null
 }
 
 /** Four shades for days with deploys, split at the quartiles of this year's busy days. */
@@ -33,7 +35,7 @@ function tipText(c: DayCell): string {
   return `${longDate(c.date)}: ${plural(c.deploys, 'deploy')}${c.failed > 0 ? `, ${c.failed} failed` : ''}`
 }
 
-export function Calendar({ days, run, busiestMonth }: CalendarProps) {
+export function Calendar({ days, run, busiestMonth, recordFrom = null }: CalendarProps) {
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
@@ -126,8 +128,8 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
       )}
       {view.closeUp && (
         <p className="mt-6 text-cap text-cinis">
-          Drawn close because every deploy this year landed in {view.months.map((m) => monthName(m)).join(' and ')}. The large number in a day is how many
-          deploys it had; the small one is the date.
+          Drawn close because every deploy {recordFrom ? 'Netlify still keeps' : 'this year'} landed in {view.months.map((m) => monthName(m)).join(' and ')}.
+          The large number in a day is how many deploys it had; the small one is the date.
         </p>
       )}
       <div className="cal-legend mt-6" aria-hidden="true">
@@ -160,14 +162,17 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
             </tr>
           </thead>
           <tbody>
-            {months.map((cells, m) => (
-              <tr key={m}>
-                <th scope="row">{monthName(m)}</th>
-                <td>{cells.filter((c) => c.deploys > 0).length}</td>
-                <td>{cells.reduce((n, c) => n + c.deploys, 0)}</td>
-                <td>{cells.reduce((n, c) => n + c.failed, 0)}</td>
-              </tr>
-            ))}
+            {months.map((cells, m) => {
+              const unknown = recordFrom !== null && cells.length > 0 && cells[cells.length - 1].date < recordFrom
+              return (
+                <tr key={m}>
+                  <th scope="row">{monthName(m)}</th>
+                  <td>{unknown ? '—' : cells.filter((c) => c.deploys > 0).length}</td>
+                  <td>{unknown ? '—' : cells.reduce((n, c) => n + c.deploys, 0)}</td>
+                  <td>{unknown ? '—' : cells.reduce((n, c) => n + c.failed, 0)}</td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

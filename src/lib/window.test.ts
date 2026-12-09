@@ -17,6 +17,22 @@ describe('recordWindow', () => {
     expect(recordWindow([{ deploy_retention_in_days: 30 }, { deploy_retention_in_days: 90 }], 2026, NOW).days).toBe(90)
   })
 
+  it('counts the record as whole when every site was created inside the window, so nothing older existed', () => {
+    const young = [{ deploy_retention_in_days: 90, created_at: '2026-12-07T10:00:00Z' }]
+    expect(recordWindow(young, 2026, NOW)).toEqual({ from: '2026-09-10', days: 90, wholeYear: true })
+  })
+
+  it('stays partial when any site is older than the window, or its creation date is unknown', () => {
+    const mixed = [
+      { deploy_retention_in_days: 90, created_at: '2026-12-07T10:00:00Z' },
+      { deploy_retention_in_days: 90, created_at: '2026-03-01T10:00:00Z' },
+    ]
+    expect(recordWindow(mixed, 2026, NOW).wholeYear).toBe(false)
+    expect(recordWindow([{ deploy_retention_in_days: 90, created_at: '2026-12-07T10:00:00Z' }, { deploy_retention_in_days: 90 }], 2026, NOW).wholeYear).toBe(
+      false,
+    )
+  })
+
   it('claims nothing when Netlify reports no retention', () => {
     expect(recordWindow([{}, { deploy_retention_in_days: null }], 2026, NOW)).toEqual({ from: '2026-01-01', days: null, wholeYear: true })
   })
