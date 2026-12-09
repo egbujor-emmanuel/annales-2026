@@ -5,10 +5,13 @@
 Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays in the browser), reads their teams, sites and this year's deploys from api.netlify.com, and turns them into a scroll-driven film.
 
 ## What it does
-- Time-lapse: the busiest site repainted deploy by deploy from Netlify's own deploy screenshots.
+- Opening: a scroll-driven tunnel of the visitor's own deploy screenshots, then the first version of the year.
+- Reel: the busiest site version by version, from Netlify's own deploy screenshots.
+- The year in days: a calendar of every day (deploys, failed builds, longest run, busiest day with its commit titles).
 - Redesigns: a deterministic perceptual diff (Web Worker, 48x30 grayscale, block means + tone histogram distance) finds the biggest visual changes; a vision model (gpt-5.4-nano via Netlify AI Gateway) writes one sentence per change. Each deploy's permanent address opens the site as it was.
 - What you shipped: deploy titles sorted by rules first, then by AI in one cached batch; busiest month, night deploys, build time, Agent Runner deploys.
-- The hard ones: failed builds grouped by cause (cancelled builds excluded), longest failure streak.
+- The hard ones: failed builds grouped by cause (cancelled builds excluded), longest failure streak and the deploy that ended it.
+- Ending: the first and latest versions of the year side by side.
 - Among everyone: opt-in cohort percentiles from Netlify Database, shown only when n >= 20.
 - Records: opt-in public pages at /r/<id> with aggregates only.
 

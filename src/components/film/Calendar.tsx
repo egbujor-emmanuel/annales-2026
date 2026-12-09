@@ -1,0 +1,166 @@
+import { useMemo, useRef, useState } from "react";
+import { monthName, plural } from "../../lib/chronicle";
+import type { DayCell, DayRun } from "../../lib/story";
+import { gsap, useGSAP, useReducedMotion } from "../../motion";
+
+interface CalendarProps {
+  days: readonly DayCell[];
+  run: DayRun | null;
+  busiestMonth: number | null;
+}
+
+/** Four shades for days with deploys, split at the quartiles of this year's busy days. */
+export function levelsFor(
+  days: readonly DayCell[],
+): (count: number) => 0 | 1 | 2 | 3 | 4 {
+  const busy = days
+    .map((d) => d.deploys)
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
+  if (busy.length === 0) return () => 0;
+  const q = (f: number): number =>
+    busy[Math.min(busy.length - 1, Math.floor(f * busy.length))];
+  const [q1, q2, q3] = [q(0.25), q(0.5), q(0.75)];
+  return (n) => (n <= 0 ? 0 : n <= q1 ? 1 : n <= q2 ? 2 : n <= q3 ? 3 : 4);
+}
+
+const longDate = (iso: string): string => {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${monthName(m - 1)}`;
+};
+
+function tipText(c: DayCell): string {
+  if (c.deploys === 0) return `${longDate(c.date)}: no deploys`;
+  return `${longDate(c.date)}: ${plural(c.deploys, "deploy")}${c.failed > 0 ? `, ${c.failed} failed` : ""}`;
+}
+
+export function Calendar({ days, run, busiestMonth }: CalendarProps) {
+  const reduced = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(
+    null,
+  );
+  const level = useMemo(() => levelsFor(days), [days]);
+  const months = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, m) => days.filter((d) => d.month === m)),
+    [days],
+  );
+  const inRun = (date: string): boolean =>
+    run !== null &&
+    run.length > 1 &&
+    date >= run.startDate &&
+    date <= run.endDate;
+
+  // One moment: the year's busy days ink in, in date order, when the calendar comes into view.
+  useGSAP(
+    () => {
+      if (reduced || !root.current) return;
+      const busy = root.current.querySelectorAll<HTMLElement>(
+        '.cal-day[data-level]:not([data-level="0"])',
+      );
+      if (busy.length === 0) return;
+      gsap.from(busy, {
+        opacity: 0,
+        scale: 0.4,
+        duration: 0.35,
+        ease: "power2.out",
+        stagger: { amount: Math.min(1.4, busy.length * 0.03) },
+        scrollTrigger: { trigger: root.current, start: "top 75%", once: true },
+      });
+    },
+    { scope: root, dependencies: [days, reduced] },
+  );
+
+  const onOver = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-date]");
+    if (!el) return setTip(null);
+    const cell = days.find((d) => d.date === el.dataset.date);
+    if (!cell) return setTip(null);
+    const r = el.getBoundingClientRect();
+    setTip({ text: tipText(cell), x: r.left + r.width / 2, y: r.top });
+  };
+
+  return (
+    <div ref={root}>
+      <div
+        className="cal"
+        onPointerOver={onOver}
+        onPointerLeave={() => setTip(null)}
+        aria-hidden="true"
+      >
+        {months.map((cells, m) => {
+          const lead = cells[0]?.weekday ?? 0;
+          return (
+            <div
+              key={m}
+              className={`cal-month${busiestMonth === m ? " is-busiest" : ""}`}
+            >
+              <p className="cal-month-name">{monthName(m)}</p>
+              <div className="cal-days">
+                {Array.from({ length: lead }, (_, i) => (
+                  <span key={`pad-${i}`} />
+                ))}
+                {cells.map((c) => (
+                  <span
+                    key={c.date}
+                    data-date={c.date}
+                    data-level={level(c.deploys)}
+                    className={`cal-day${c.failed > 0 ? " is-failed" : ""}${inRun(c.date) ? " is-run" : ""}`}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {tip && (
+        <div className="cal-tip" style={{ left: tip.x, top: tip.y }}>
+          {tip.text}
+        </div>
+      )}
+      <div className="cal-legend mt-6" aria-hidden="true">
+        <span className="flex items-center gap-[6px]">
+          Fewer
+          {[1, 2, 3, 4].map((l) => (
+            <span key={l} className="cal-day" data-level={l} />
+          ))}
+          More deploys
+        </span>
+        <span className="flex items-center gap-[8px]">
+          <span className="cal-day is-failed" data-level={0} /> A build failed
+          that day
+        </span>
+        {run && run.length > 1 && (
+          <span className="flex items-center gap-[8px]">
+            <span className="cal-day is-run" data-level={0} /> Your longest run
+          </span>
+        )}
+      </div>
+      {/* Tables ignore sr-only's 1px width, so the wrapper is what hides it. */}
+      <div className="sr-only">
+        <table>
+          <caption>Deploys by month</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Days with a deploy</th>
+              <th scope="col">Deploys</th>
+              <th scope="col">Failed builds</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((cells, m) => (
+              <tr key={m}>
+                <th scope="row">{monthName(m)}</th>
+                <td>{cells.filter((c) => c.deploys > 0).length}</td>
+                <td>{cells.reduce((n, c) => n + c.deploys, 0)}</td>
+                <td>{cells.reduce((n, c) => n + c.failed, 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

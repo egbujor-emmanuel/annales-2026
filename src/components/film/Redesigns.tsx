@@ -96,7 +96,16 @@ export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: Re
   const byId = new Map(coats.map((c) => [c.id, c]))
 
   return (
-    <Chapter id="redesigns" title="The redesigns">
+    <Chapter
+      id="redesigns"
+      title={
+        state.status === 'done' && state.redesigns.length > 0
+          ? `${siteName} changed its look ${state.redesigns.length === 1 ? 'once' : `${state.redesigns.length} times`}.`
+          : state.status === 'done'
+            ? `${siteName} kept its look.`
+            : `Looking for the days ${siteName} changed.`
+      }
+    >
       {state.status === 'reading' && (
         <p className="mt-4 text-cinis" role="status">
           Comparing screenshots in your browser: {state.done} of {state.total}.

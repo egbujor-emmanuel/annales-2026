@@ -23,7 +23,7 @@ export function Team({ deploys, members, accounts }: { deploys: readonly Deploy[
   const list = people(deploys, members)
   const teams = accounts.length
   return (
-    <Chapter id="team" title="Your team">
+    <Chapter id="team" title="Who shipped it.">
       {list.length <= 1 ? (
         <p className="entry mt-6">
           {list.length === 1 ? `Every attributed deploy came from ${list[0].name}.` : 'Netlify didn’t record who made these deploys.'}

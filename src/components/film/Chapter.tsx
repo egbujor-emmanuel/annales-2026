@@ -2,16 +2,17 @@ import type { ReactNode } from 'react'
 
 interface ChapterProps {
   id: string
-  title: string
+  /** A sentence from the visitor's own numbers, set like the other acts of the film. */
+  title: ReactNode
   children: ReactNode
   className?: string
 }
 
-/** One chapter of the film: a heading and its content, left-aligned on the 12-column grid. */
+/** One act of the film: a sentence heading and its content, left-aligned on the 12-column grid. */
 export function Chapter({ id, title, children, className = '' }: ChapterProps) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className={`mx-auto max-w-[1280px] px-4 py-20 sm:px-8 md:py-28 ${className}`}>
-      <h2 id={`${id}-h`} className="text-h2 font-semibold tracking-[-0.01em]">
+    <section id={id} aria-labelledby={`${id}-h`} className={`mx-auto max-w-[1280px] px-4 py-16 sm:px-8 md:py-24 ${className}`}>
+      <h2 id={`${id}-h`} className="act-line">
         {title}
       </h2>
       {children}

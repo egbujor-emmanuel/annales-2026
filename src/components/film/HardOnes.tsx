@@ -1,26 +1,35 @@
-import { dayMonth, plural } from '../../lib/chronicle'
+import { cleanTitle, dayMonth, plural } from '../../lib/chronicle'
+import { commitHeadline } from '../../lib/reel'
 import { CAUSE_TEXT, groupFailures } from '../../lib/failures'
 import type { Deploy, Site } from '../../lib/types'
 import type { YearSummary } from '../../lib/year'
 import { Chapter, Figure } from './Chapter'
 
-export function HardOnes({ deploys, summary, sites, offsetMinutes }: { deploys: readonly Deploy[]; summary: YearSummary; sites: ReadonlyMap<string, Site>; offsetMinutes: number }) {
+interface HardOnesProps {
+  deploys: readonly Deploy[]
+  summary: YearSummary
+  sites: ReadonlyMap<string, Site>
+  offsetMinutes: number
+  /** The build that ended the longest failed streak, when it ended in a success. */
+  recovery?: Deploy | null
+}
+
+export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null }: HardOnesProps) {
   const groups = groupFailures(deploys)
   const streak = summary.longestFailStreak
   const max = Math.max(1, ...groups.map((g) => g.count))
 
   if (summary.failed === 0) {
     return (
-      <Chapter id="hard-ones" title="The hard ones">
-        <p className="entry mt-6">Not one build failed this year.</p>
-        <p className="mt-3 text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>
+      <Chapter id="hard-ones" title="Not one build failed this year.">
+        <p className="mt-4 text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>
       </Chapter>
     )
   }
 
   const streakSite = streak ? (sites.get(streak.siteId)?.name ?? 'one site') : null
   return (
-    <Chapter id="hard-ones" title="The hard ones">
+    <Chapter id="hard-ones" title={`${plural(summary.failed, 'build')} broke along the way.`}>
       <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="space-y-8 md:col-span-5">
           <Figure value={summary.failed.toLocaleString('en-GB')} unit={`failed ${summary.failed === 1 ? 'build' : 'builds'}, of ${plural(summary.total, 'deploy')}`} tone="sil" />
@@ -29,6 +38,11 @@ export function HardOnes({ deploys, summary, sites, offsetMinutes }: { deploys: 
               {streak.endedWithSuccess
                 ? `${streakSite} failed ${streak.count} times in a row before it shipped on ${dayMonth(streak.toIso, offsetMinutes)}.`
                 : `${streakSite} failed ${streak.count} times in a row from ${dayMonth(streak.fromIso, offsetMinutes)}.`}
+            </p>
+          )}
+          {streak && streak.count > 1 && recovery && cleanTitle(commitHeadline(recovery.title)) && (
+            <p className="measure">
+              The deploy that got it building again: “{cleanTitle(commitHeadline(recovery.title))}”.
             </p>
           )}
           <p className="text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>

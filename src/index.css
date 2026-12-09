@@ -448,3 +448,219 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* The film (/year) plays on the same dark stage as the start page. Re-pointing the theme
+   variables here turns every chapter dark without forking its markup. */
+@layer components {
+  .film {
+    --color-calx: #101211;
+    --color-calx-old: #1c1f1d;
+    --color-ink: #f1efe9;
+    --color-cinis: #a7aba5;
+    --color-sil: #dfa94f;
+    --color-minium-text: #ec5a4e;
+    background: var(--color-stage);
+    color: var(--color-stage-ink);
+    min-height: 100dvh;
+  }
+  .film .btn-primary {
+    color: var(--color-stage-ink);
+  }
+  .film .btn-quiet:hover {
+    background: #2a2e2b;
+  }
+  .film select {
+    color: var(--color-stage-ink);
+    border: 1px solid #343935;
+  }
+  .act-line {
+    font-family: var(--font-entry);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(2rem, 4.4vw, 3.6rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    max-width: 22ch;
+  }
+  .act-sub {
+    margin-top: 1.25rem;
+    max-width: 52ch;
+    color: var(--color-cinis);
+    text-wrap: pretty;
+  }
+
+  /* Tunnel: the year's screenshots fly past as you scroll (adapted from 21st.dev). */
+  .tunnel {
+    position: relative;
+  }
+  .tunnel-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    perspective: 1200px;
+  }
+  .tunnel-space {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .tunnel-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    aspect-ratio: 1.6;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #1c1f1d;
+    box-shadow: 0 30px 60px -20px #000, 0 0 0 1px rgb(241 239 233 / 0.1);
+    will-change: transform, opacity;
+  }
+  .tunnel-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .tunnel-title {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 0 20px;
+    will-change: transform, opacity;
+  }
+  .tunnel-title .t-year {
+    font-size: clamp(5.5rem, 19vw, 13rem);
+  }
+  .tunnel-title .entry {
+    margin: 1.25rem auto 0;
+    max-width: 30ch;
+    text-shadow: 0 0 6px var(--color-stage), 0 2px 24px var(--color-stage);
+  }
+  .tunnel-title::before {
+    content: '';
+    position: absolute;
+    inset: -12% -18%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(16 18 17 / 0.82), rgb(16 18 17 / 0));
+  }
+  .tunnel-hint {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--text-cap);
+    color: var(--color-cinis);
+  }
+
+  /* Bookends: the first and last frames of the year. */
+  .frame {
+    border-radius: 6px;
+    overflow: hidden;
+    background: #1c1f1d;
+    box-shadow: 0 40px 80px -40px #000, 0 0 0 1px rgb(241 239 233 / 0.1);
+    aspect-ratio: 1.6;
+  }
+  .frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* The year in days: twelve month calendars. */
+  .cal {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+  @media (min-width: 640px) {
+    .cal {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .cal {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 28px 22px;
+    }
+  }
+  .cal-month-name {
+    font-size: var(--text-cap);
+    color: var(--color-cinis);
+    margin-bottom: 8px;
+  }
+  .cal-month.is-busiest .cal-month-name {
+    color: var(--color-stage-ink);
+    font-weight: 600;
+  }
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .cal-day {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: #1d201e;
+  }
+  .cal-day[data-level='1'] {
+    background: rgb(241 239 233 / 0.3);
+  }
+  .cal-day[data-level='2'] {
+    background: rgb(241 239 233 / 0.52);
+  }
+  .cal-day[data-level='3'] {
+    background: rgb(241 239 233 / 0.76);
+  }
+  .cal-day[data-level='4'] {
+    background: #f1efe9;
+  }
+  .cal-day.is-failed::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: -2px;
+    width: 45%;
+    max-width: 7px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-minium-text);
+    box-shadow: 0 0 0 2px var(--color-stage);
+  }
+  .cal-day.is-run {
+    outline: 1px solid var(--color-minium-text);
+    outline-offset: 1px;
+  }
+  .cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    font-size: var(--text-cap);
+    color: var(--color-cinis);
+  }
+  .cal-legend .cal-day {
+    width: 12px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .cal-tip {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: #f1efe9;
+    color: #101211;
+    font-size: var(--text-cap);
+    white-space: nowrap;
+    transform: translate(-50%, calc(-100% - 10px));
+  }
+}

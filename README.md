@@ -12,8 +12,8 @@ Your own Netlify account is the test account. There's nothing to install and no 
 |---|---|---|
 | 1 | Open [annales-app.netlify.app](https://annales-app.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
 | 2 | Press **Sign in with Netlify** and approve | You're back on `/year`, and your sites load one by one |
-| 3 | Scroll | Your busiest site repaints itself through the year, one deploy at a time |
-| 4 | Keep scrolling | The redesigns, with a one-line AI description each, then what you shipped, the builds that failed, your team |
+| 3 | Scroll | You fly through a tunnel of your own deploy screenshots, then see the first version of the year and your busiest site's reel, version by version |
+| 4 | Keep scrolling | Every day of your year as a calendar (longest run, busiest day with its real commit titles), the redesigns with a one-line AI description each, what you shipped, the builds that failed, your team, and your first and latest versions side by side |
 | 5 | Press **Add my counts and compare**, then **Publish my record** | Your place among other builders (with n), and a public `/r/<id>` page to open in a private window |
 
 No deploys in 2026? The start page plays our own history, and any published record page opens without signing in.
@@ -30,15 +30,19 @@ npm run e2e              # Playwright at 390, 768 and 1440 px, with axe
 
 ## What it does
 
-Every Netlify deploy is immutable. It keeps its own address, its build record and a screenshot of how the site looked. Annales reads that record for this year and turns it into a short film:
+Every Netlify deploy is immutable. It keeps its own address, its build record and a screenshot of how the site looked. Annales reads that record for this year and turns it into a short film, told in acts:
 
-1. **The time-lapse.** Your busiest site, every production deploy screenshot laid over the last like fresh whitewash, scrubbed by scroll.
-2. **The redesigns.** A Web Worker compares every pair of screenshots in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
-3. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
-4. **The hard ones.** Failed builds grouped by cause, and the longest losing streak before a build finally shipped. Cancelled builds aren't counted as failures.
-5. **Your team.** Who shipped what, from your team's member list and Git committers. Names never leave the browser.
-6. **Among everyone.** An opt-in comparison with every builder who has used Annales, with n always shown and no percentile below 20 builders.
-7. **Your record.** An opt-in public page with the time-lapse, the redesigns and your totals.
+1. **The opening.** Scroll flies you through a tunnel of your year's own deploy screenshots.
+2. **It started on…** The first version Netlify photographed this year, with its commit title.
+3. **The reel.** Your busiest site, version by version, in a 3D lens reel; each frame opens at its permanent address.
+4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles.
+5. **The redesigns.** A Web Worker compares every pair of screenshots in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
+6. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
+7. **The hard ones.** Failed builds grouped by cause, the longest losing streak, and the deploy that got it building again. Cancelled builds aren't counted as failures.
+8. **Your team.** Who shipped what, from your team's member list and Git committers. Names never leave the browser.
+9. **Among everyone.** An opt-in comparison with every builder who has used Annales, with n always shown and no percentile below 20 builders.
+10. **The ending.** Your first and latest versions side by side.
+11. **Your record.** An opt-in public page with the time-lapse, the redesigns and your totals.
 
 ## Why Netlify Database and AI Gateway are essential
 

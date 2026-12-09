@@ -25,7 +25,7 @@ export function RecordChapter({ payload, waiting }: { payload: SharePayload | nu
   }
 
   return (
-    <Chapter id="record" title="Your record">
+    <Chapter id="record" title="Keep this year.">
       <p className="measure mt-4 text-cinis">
         Publish a page for this year that anyone with the link can open: the time-lapse of {payload?.siteName ?? 'your main site'}, its redesigns, and its
         totals. Nothing else from your account goes on it.

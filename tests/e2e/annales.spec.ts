@@ -72,11 +72,16 @@ test.describe('the film', () => {
     await signedIn(page)
     await page.goto('/year')
     await expect(page.getByRole('heading', { level: 1, name: String(new Date().getFullYear()) })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'The time-lapse' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'The redesigns' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'What you shipped' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'The hard ones' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Among everyone' })).toBeVisible()
+    // Each act's heading is a sentence built from the recorded year.
+    await expect(page.getByRole('heading', { name: /^It started on \d{1,2} \w+\.$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /went through \d+ /, level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^You shipped on \d+ days?\.$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /changed its look|kept its look/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^\d+ deploys?, \d+ of them to production\.$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /build failed this year|broke along the way/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Where your year sits among other builders.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^And here’s where it ended up/ })).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Deploys by month' })).toBeAttached()
 
     const own = requests.filter((r) => new URL(r.url()).origin === 'http://localhost:8888')
     for (const r of own) {
@@ -86,6 +91,15 @@ test.describe('the film', () => {
     const netlify = requests.filter((r) => r.url().startsWith('https://api.netlify.com/'))
     expect(netlify.length).toBeGreaterThan(0)
     for (const r of netlify) expect(r.headers()['authorization']).toBe(`Bearer ${FAKE_TOKEN}`)
+  })
+
+  test('the film passes axe with no violations', async ({ page }) => {
+    await stubNetlify(page)
+    await signedIn(page)
+    await page.goto('/year')
+    await expect(page.getByRole('heading', { name: /^You shipped on/ })).toBeVisible({ timeout: 30_000 })
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
   })
 
   test('finds the real dark redesign in the recorded probe screenshots', async ({ page }) => {

@@ -32,7 +32,7 @@ export function Cohort({ accountIds, entry, waiting }: CohortProps) {
   }
 
   return (
-    <Chapter id="among-everyone" title="Among everyone">
+    <Chapter id="among-everyone" title="Where your year sits among other builders.">
       {phase.status !== 'done' && (
         <>
           <p className="measure mt-4 text-cinis">

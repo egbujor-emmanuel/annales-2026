@@ -6,7 +6,7 @@ import { preClassify } from '../../lib/titles'
 import type { Deploy, TitleLabel } from '../../lib/types'
 import type { YearSummary } from '../../lib/year'
 import { Link } from '../../router'
-import { Chapter, Figure } from './Chapter'
+import { Chapter } from './Chapter'
 
 const MAX_AI_TITLES = 60
 
@@ -64,17 +64,14 @@ export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summ
   const max = labels.status === 'done' ? Math.max(1, ...labels.counts.map(([, n]) => n)) : 1
 
   return (
-    <Chapter id="shipped" title="What you shipped">
+    <Chapter id="shipped" title={`${plural(summary.total, 'deploy')}, ${summary.production.toLocaleString('en-GB')} of them to production.`}>
       <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="space-y-8 md:col-span-5">
-          <Figure value={summary.total.toLocaleString('en-GB')} unit={`deploys, ${summary.production.toLocaleString('en-GB')} to production`} />
-          <Figure value={summary.activeDays.toLocaleString('en-GB')} unit={`${summary.activeDays === 1 ? 'day' : 'days'} with a deploy; the longest run was ${plural(summary.longestDayStreak, 'day')}`} />
           {summary.busiestMonth && (
             <p className="entry">
               {monthName(summary.busiestMonth.month)} was the busiest month, with {plural(summary.busiestMonth.count, 'deploy')}.
             </p>
           )}
-          {summary.nightDeploys > 0 && <p className="measure">{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
           {summary.buildSeconds !== null && summary.buildSeconds > 0 && <p className="measure">Netlify spent {hours(summary.buildSeconds)} building them.</p>}
           {summary.agentDeploys > 0 && (
             <p className="measure">Netlify Agent Runners made {plural(summary.agentDeploys, 'deploy')} of them for you.</p>
