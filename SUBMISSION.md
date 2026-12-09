@@ -11,7 +11,7 @@ Personal fields (name, email, socials) are filled in by hand on the form and are
 | Theme | Year in review |
 | Primitive | Netlify Database (AI Gateway is also used; see below) |
 | Live site URL | https://annales-app.netlify.app |
-| Test username / password | None needed. Judges sign in with their own Netlify account, so they see their own year. With no 2026 deploys, the start page plays our history, and https://annales-app.netlify.app/r/UdiTWXujBJ opens without signing in. |
+| Test username / password | None needed. Judges sign in with their own Netlify account, so they see their own year. With no 2026 deploys, the start page plays real 2026 deploys of 12 public open-source sites, and https://annales-app.netlify.app/r/UdiTWXujBJ (Annales’s own small build-week record) opens without signing in. |
 | Code repo URL | Make the repository public on submission day, then paste its URL here |
 | Netlify team slug | `emmanuel-chinedu-egbujor` |
 | How does your app use the primitive? (upload) | A 60-second screen recording: a redesign appears with its *Written by AI* sentence, then `/api/health` shows the ledger, then the comparison returns its n from Netlify Database. Fallback: a screenshot of the primitives table on `/judges`. |
@@ -19,7 +19,7 @@ Personal fields (name, email, socials) are filled in by hand on the form and are
 ## Long answer, if the upload allows a caption
 
 Netlify Database powers three of the film's features and keeps the fourth safe.
-- **Among everyone:** your year compared with every builder who has opted in. Counts are stored under a salted hash, and no percentile is shown below 20 builders.
+- **Among everyone:** your production deploys against the 12 public sites on the start page, then your year compared with every builder who has opted in. Counts are stored under a salted hash. From 20 builders it’s a percentile; below that, a plain standing among the others so far.
 - **Public record pages** at `/r/<id>`.
 - **AI answer cache:** each pair of screenshots is paid for once.
 - **Spend ledger:** this is the safety part. It turns AI off at a ceiling before it can drain the project's credits.

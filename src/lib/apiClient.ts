@@ -41,3 +41,15 @@ export async function accountDigest(accountIds: readonly string[]): Promise<stri
   const hash = await crypto.subtle.digest('SHA-256', data)
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+/**
+ * What to tell the visitor when one of our endpoints refuses or fails, so retry advice is only given when a retry can work.
+ * `what` names the thing that wasn't done, e.g. "The record wasn’t saved".
+ */
+export function failureText(status: number, what: string): string {
+  if (status === 0) return `${what}: Annales couldn’t be reached. Check your connection and try again.`
+  if (status === 400 || status === 413 || status === 422) return `${what}: Annales refused it as it stands, so trying again won’t help.`
+  if (status === 429) return `${what}: too many requests from this network. Wait a minute, then try again.`
+  if (status === 503) return `${what}: this part of Annales is paused right now. Try again later.`
+  return `${what}: Annales didn’t answer. Try again in a minute.`
+}

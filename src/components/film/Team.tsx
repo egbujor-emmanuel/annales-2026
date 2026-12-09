@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { plural } from '../../lib/chronicle'
 import type { Account, Deploy, Member } from '../../lib/types'
 import { Chapter } from './Chapter'
@@ -19,14 +20,26 @@ export function people(deploys: readonly Deploy[], members: readonly Member[]): 
   return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
-export function Team({ deploys, members, accounts }: { deploys: readonly Deploy[]; members: readonly Member[]; accounts: readonly Account[] }) {
-  const list = people(deploys, members)
+interface TeamProps {
+  deploys: readonly Deploy[]
+  members: readonly Member[]
+  /** True when a team's member list didn't load, so names behind user ids can't be resolved. */
+  membersFailed?: boolean
+  accounts: readonly Account[]
+}
+
+export function Team({ deploys, members, membersFailed = false, accounts }: TeamProps) {
+  const list = useMemo(() => people(deploys, members), [deploys, members])
   const teams = accounts.length
   return (
     <Chapter id="team" title="Who shipped it.">
       {list.length <= 1 ? (
         <p className="entry mt-6">
-          {list.length === 1 ? `Every attributed deploy came from ${list[0].name}.` : 'Netlify didn’t record who made these deploys.'}
+          {list.length === 1
+            ? `Every attributed deploy came from ${list[0].name}.`
+            : membersFailed
+              ? 'Your team’s member list didn’t load, so the names behind these deploys can’t be shown.'
+              : 'Netlify didn’t record who made these deploys.'}
         </p>
       ) : (
         <ul className="mt-10 max-w-[44rem] space-y-3">
@@ -37,6 +50,9 @@ export function Team({ deploys, members, accounts }: { deploys: readonly Deploy[
             </li>
           ))}
         </ul>
+      )}
+      {membersFailed && list.length > 0 && (
+        <p className="mt-4 text-cap text-sil">Your team’s member list didn’t load, so deploys made from the Netlify UI or CLI may be missing from this list.</p>
       )}
       <p className="mt-6 text-cap text-cinis">
         Across {plural(teams, 'team')} you belong to. Names come from your team’s member list and Git commits, and never leave this browser.

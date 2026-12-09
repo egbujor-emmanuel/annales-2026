@@ -14,7 +14,7 @@ export interface Coat {
 
 /** Oldest-first coats for the board: deploys that rendered (have a screenshot) and didn't fail. */
 /** Netlify supplies these links; render them only if they're plain https. */
-function httpsOnly(u: string | null | undefined): string | null {
+export function httpsOnly(u: string | null | undefined): string | null {
   if (!u) return null
   try {
     return new URL(u).protocol === 'https:' ? u : null

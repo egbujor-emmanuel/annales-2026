@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { callApi } from '../../lib/apiClient'
 import { cleanTitle, monthName, plural } from '../../lib/chronicle'
 import { classifyResponse } from '../../lib/contract'
-import { preClassify } from '../../lib/titles'
+import { preClassify, titlesToAsk } from '../../lib/titles'
 import type { Deploy, TitleLabel } from '../../lib/types'
 import type { YearSummary } from '../../lib/year'
 import { Link } from '../../router'
 import { Chapter } from './Chapter'
 
-const MAX_AI_TITLES = 60
+/** The most frequent unsorted titles go to the model first, in requests of AI_BATCH (the API's limit). */
+const MAX_AI_TITLES = 240
+const AI_BATCH = 60
 
 const LABEL_TEXT: Record<TitleLabel, string> = {
   feature: 'Features',
@@ -23,33 +25,60 @@ const LABEL_TEXT: Record<TitleLabel, string> = {
 
 const SOURCE_TEXT: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket', cli: 'the CLI', api: 'the API' }
 
-type Labels = { status: 'loading' } | { status: 'done'; counts: [TitleLabel, number][]; titled: number; ai: boolean }
+type Labels =
+  | { status: 'loading' }
+  | { status: 'done'; counts: [TitleLabel, number][]; titled: number; ai: boolean; unsorted: number; aiFailed: boolean }
 
-function useLabels(deploys: readonly Deploy[]): Labels {
+/**
+ * Sorts deploy titles: rules first, the model only for titles the rules can't place. It waits until every site is read
+ * (`ready`), so streaming sites don't fire a request each, and it remembers every label it was given, so a later
+ * failed request can never undo good results.
+ */
+function useLabels(deploys: readonly Deploy[], ready: boolean): Labels {
   const titles = useMemo(() => deploys.map((d) => cleanTitle(d.title || d.commit_message || null)).filter((t): t is string => t !== null), [deploys])
+  const known = useRef(new Map<string, TitleLabel>())
   const [labels, setLabels] = useState<Labels>({ status: 'loading' })
   useEffect(() => {
-    let live = true
+    if (!ready) return
+    const controller = new AbortController()
     const pre = titles.map((t) => preClassify(t))
-    const unknown = [...new Set(titles.filter((_, i) => pre[i] === null))].slice(0, MAX_AI_TITLES)
-    const finish = (byTitle: Map<string, TitleLabel>, ai: boolean): void => {
+    const finish = (aiFailed: boolean): void => {
       const counts = new Map<TitleLabel, number>()
+      let unsorted = 0
       titles.forEach((t, i) => {
-        const l = pre[i] ?? byTitle.get(t) ?? 'other'
-        counts.set(l, (counts.get(l) ?? 0) + 1)
+        const l = pre[i] ?? known.current.get(t)
+        if (!l) unsorted += 1
+        counts.set(l ?? 'other', (counts.get(l ?? 'other') ?? 0) + 1)
       })
-      if (live) setLabels({ status: 'done', counts: [...counts.entries()].sort((a, b) => Number(a[0] === 'other') - Number(b[0] === 'other') || b[1] - a[1]), titled: titles.length, ai })
+      const sorted = [...counts.entries()].sort((a, b) => Number(a[0] === 'other') - Number(b[0] === 'other') || b[1] - a[1])
+      if (!controller.signal.aborted) setLabels({ status: 'done', counts: sorted, titled: titles.length, ai: known.current.size > 0, unsorted, aiFailed })
     }
-    if (unknown.length === 0) finish(new Map(), false)
-    else
-      callApi('/api/classify', classifyResponse, { titles: unknown }).then((r) => {
-        const ok = r.ok && r.data.labels.length === unknown.length
-        finish(ok ? new Map(unknown.map((t, i) => [t, r.data.labels[i]])) : new Map(), ok && r.data.source !== 'paused')
-      })
-    return () => {
-      live = false
+    const unknown = titlesToAsk(titles, pre, known.current, MAX_AI_TITLES)
+    if (unknown.length === 0) {
+      finish(false)
+      return () => controller.abort()
     }
-  }, [titles])
+    const ask = async (): Promise<boolean> => {
+      let allAnswered = true
+      for (let i = 0; i < unknown.length; i += AI_BATCH) {
+        const part = unknown.slice(i, i + AI_BATCH)
+        const r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
+        if (controller.signal.aborted) return false
+        if (!r.ok || r.data.labels.length !== part.length) {
+          allAnswered = false
+          continue
+        }
+        part.forEach((t, j) => {
+          const l = r.data.labels[j]
+          if (l) known.current.set(t, l)
+          else allAnswered = false
+        })
+      }
+      return allAnswered
+    }
+    void ask().then((allAnswered) => finish(!allAnswered))
+    return () => controller.abort()
+  }, [titles, ready])
   return labels
 }
 
@@ -59,8 +88,15 @@ function hours(seconds: number): string {
   return plural(Math.round(seconds / 360) / 10, 'hour')
 }
 
-export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summary: YearSummary }) {
-  const labels = useLabels(deploys)
+interface ShippedProps {
+  deploys: readonly Deploy[]
+  summary: YearSummary
+  /** True once every site is read; titles are sorted then, once. */
+  complete: boolean
+}
+
+export function Shipped({ deploys, summary, complete }: ShippedProps) {
+  const labels = useLabels(deploys, complete)
   // Deploys with no recorded source say nothing about how they were made, so they stay out of the line.
   const known = summary.sources.filter((s) => s.source !== 'unknown')
   const max = labels.status === 'done' ? Math.max(1, ...labels.counts.map(([, n]) => n)) : 1
@@ -105,7 +141,9 @@ export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summ
                 ))}
               </ul>
               <p className="mt-5 text-cap text-cinis">
-                From {plural(labels.titled, 'titled deploy')}. Common patterns are sorted by rules
+                From {plural(labels.titled, 'titled deploy')}.
+                {labels.unsorted > 0 ? ` ${plural(labels.unsorted, 'title')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.` : ''}{' '}
+                Common patterns are sorted by rules
                 {labels.ai ? (
                   <>
                     ; the rest by AI.{' '}

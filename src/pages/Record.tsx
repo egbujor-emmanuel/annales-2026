@@ -3,14 +3,14 @@ import { Board } from '../components/Board'
 import { Masthead } from '../components/Masthead'
 import { callApi } from '../lib/apiClient'
 import { dayMonth, monthName, plural } from '../lib/chronicle'
-import { sharePayload, type SharePayload } from '../lib/contract'
+import { shareRecord, type ShareRecord } from '../lib/contract'
 import type { Coat } from '../lib/timeline'
 import { Link } from '../router'
 import { useReducedMotion } from '../motion'
 import { SignInButton } from './Home'
 
 const FRAME_MS = 420
-type Load = { status: 'loading' } | { status: 'ready'; data: SharePayload } | { status: 'missing' } | { status: 'failed' }
+type Load = { status: 'loading' } | { status: 'ready'; data: ShareRecord } | { status: 'missing' } | { status: 'failed' }
 
 export default function Record({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' })
@@ -23,7 +23,7 @@ export default function Record({ id }: { id: string }) {
     let live = true
     setLoad({ status: 'loading' })
     const controller = new AbortController()
-    callApi(`/api/share/${id}`, sharePayload, undefined, undefined, controller.signal).then((r) => {
+    callApi(`/api/share/${id}`, shareRecord, undefined, undefined, controller.signal).then((r) => {
       if (!live) return
       if (r.ok) setLoad({ status: 'ready', data: r.data })
       else setLoad(r.status === 404 ? { status: 'missing' } : { status: 'failed' })
@@ -89,6 +89,10 @@ export default function Record({ id }: { id: string }) {
                 {load.data.busiestMonth && <li>Busiest in {monthName(load.data.busiestMonth - 1)}</li>}
                 <li className={load.data.failed > 0 ? 'text-sil' : ''}>{plural(load.data.failed, 'failed build')}</li>
               </ul>
+              <p className="mt-6 text-cap text-cinis">
+                Kept in Netlify Database since {new Date(load.data.keptSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}; opened{' '}
+                {plural(load.data.views, 'time')}.
+              </p>
             </div>
             {load.data.redesigns.length > 0 && (
               <section className="md:col-span-12" aria-labelledby="rd">

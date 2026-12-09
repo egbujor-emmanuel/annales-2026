@@ -11,7 +11,7 @@ export function isFailure(d: Pick<Deploy, 'state' | 'error_message'>): boolean {
   return d.state === 'error' && !isCancelled(d)
 }
 
-export type FailureCause = 'dependencies' | 'plugin' | 'functions' | 'missing_dir' | 'timeout' | 'build_command' | 'other'
+export type FailureCause = 'dependencies' | 'plugin' | 'functions' | 'missing_dir' | 'timeout' | 'build_command' | 'other' | 'unrecorded'
 
 /** Ordered: the first match wins, so specific stages beat the generic "non-zero exit code". */
 const RULES: readonly [FailureCause, RegExp][] = [
@@ -31,10 +31,13 @@ export const CAUSE_TEXT: Record<FailureCause, string> = {
   timeout: 'The build ran out of time',
   build_command: 'The build command failed',
   other: 'Other errors',
+  unrecorded: 'Netlify recorded no reason',
 }
 
+/** A failure with no message is its own group: lumping it into "Other errors" would claim a reason we don't have. */
 export function causeOf(message: string | null): FailureCause {
-  const text = message ?? ''
+  const text = (message ?? '').trim()
+  if (!text) return 'unrecorded'
   return RULES.find(([, re]) => re.test(text))?.[0] ?? 'other'
 }
 

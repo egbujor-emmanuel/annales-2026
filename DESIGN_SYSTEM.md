@@ -111,7 +111,7 @@ A vertical scroll. The board is pinned on the left. Each chapter scrolls past on
 
 - Chapters really are a sequence (they're months of a year and steps of a film), so they may carry their order. Use the chapter title, not "01 / 02".
 - Figures sit on a baseline with their unit in `t-body` (412 deploys). Never a big number with a tiny label above it.
-- "Among everyone" shows the percentile *and* n ("ahead of 71% of 143 builders"). When n < 20 it shows the count only.
+- "Among everyone" shows the percentile *and* n ("ahead of 71% of 143 builders"). When n < 20 it shows a plain standing instead ("more than 2 of the 3 other builders so far").
 - Under 768px the board un-pins and sits at the top of each chapter at full width.
 
 ## Brand

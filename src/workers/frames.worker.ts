@@ -13,7 +13,7 @@ export interface FramesRequest {
 export type FramesMessage =
   | { type: 'progress'; done: number; total: number }
   | { type: 'result'; redesigns: Redesign[]; compared: number; unreadable: number }
-  | { type: 'error'; reason: 'no_offscreen_canvas' }
+  | { type: 'error'; reason: 'no_offscreen_canvas' | 'worker_crash' }
 
 const CONCURRENCY = 4
 
@@ -50,12 +50,17 @@ self.onmessage = async (event: MessageEvent<FramesRequest>) => {
       if (done % 4 === 0 || done === coats.length) post({ type: 'progress', done, total: coats.length })
     }
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, coats.length) }, work))
-  const readable = frames.filter((f): f is Frame => f !== null)
-  post({
-    type: 'result',
-    redesigns: rankRedesigns(readable, FRAME_W, FRAME_H, { top, minGap: 1, threshold: 0.15 }),
-    compared: readable.length,
-    unreadable: coats.length - readable.length,
-  })
+  // A rejection in an async onmessage never reaches the page's worker.onerror, so it is reported here.
+  try {
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, coats.length) }, work))
+    const readable = frames.filter((f): f is Frame => f !== null)
+    post({
+      type: 'result',
+      redesigns: rankRedesigns(readable, FRAME_W, FRAME_H, { top, minGap: 1, threshold: 0.15 }),
+      compared: readable.length,
+      unreadable: coats.length - readable.length,
+    })
+  } catch {
+    post({ type: 'error', reason: 'worker_crash' })
+  }
 }

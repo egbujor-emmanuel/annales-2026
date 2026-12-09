@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { COHORT_METRICS, type CohortMetric, type CohortResponse, type CohortSubmission, type ClassifyResponse, type ExplainResponse, type SharePayload } from '../../src/lib/contract'
+import { COHORT_METRICS, type CohortMetric, type CohortResponse, type CohortSubmission, type ClassifyResponse, type ExplainResponse, type SharePayload, type ShareRecord } from '../../src/lib/contract'
 import { percentileFromCounts } from '../../src/lib/cohort'
 import { preClassify } from '../../src/lib/titles'
 import type { TitleLabel } from '../../src/lib/types'
-import { MODEL, type AiClient } from './ai'
+import { classifyEstimate, EXPLAIN_ESTIMATE, MODEL, type AiClient } from './ai'
 import { cacheKey, readCache, readCacheMany, writeCache } from './cache'
 import type { Db } from './db'
 import { canSpend, record } from './ledger'
@@ -36,14 +36,17 @@ export async function submitCohort(db: Db, entry: CohortSubmission, salt: string
        updated_at = NOW()`,
     [hash, entry.year, entry.total, entry.production, entry.failed, entry.activeDays, entry.longestDayStreak, entry.nightDeploys, entry.sites, entry.redesigns],
   )
-  const filters = COHORT_METRICS.map((m, i) => `COUNT(*) FILTER (WHERE ${COLUMN[m]} < $${i + 2}) AS "${m}"`).join(', ')
+  const filters = COHORT_METRICS.flatMap((m, i) => [
+    `COUNT(*) FILTER (WHERE ${COLUMN[m]} < $${i + 2}) AS "${m}"`,
+    `COUNT(*) FILTER (WHERE ${COLUMN[m]} > $${i + 2}) AS "${m}_above"`,
+  ]).join(', ')
   const { rows } = await db.query<Record<string, string | number>>(
     `SELECT COUNT(*) AS n, ${filters} FROM cohort_entries WHERE year = $1`,
     [entry.year, ...COHORT_METRICS.map((m) => entry[m])],
   )
   const row = rows[0] ?? {}
   const n = Number(row.n ?? 0)
-  const percentiles = Object.fromEntries(COHORT_METRICS.map((m) => [m, percentileFromCounts(Number(row[m] ?? 0), n)])) as CohortResponse['percentiles']
+  const percentiles = Object.fromEntries(COHORT_METRICS.map((m) => [m, percentileFromCounts(Number(row[m] ?? 0), n, Number(row[`${m}_above`] ?? 0))])) as CohortResponse['percentiles']
   return { n, percentiles }
 }
 
@@ -57,7 +60,9 @@ const titleKey = (title: string): string => cacheKey('classify-title', MODEL, ti
 /**
  * Deterministic rules label what they can; only the rest goes to the model. Each title is cached on
  * its own, so reordering or padding a batch can't force a paid call for titles already labelled.
- * When the ledger says no, unknown titles fall back to 'other' and the source says 'paused'.
+ * Every model attempt is written to the spend ledger, failed ones included (at a deliberately high
+ * estimate), so failures count against the ceiling. Titles the model didn't answer come back null and
+ * aren't cached; when nothing came back the source says 'paused'.
  */
 export async function classifyTitles(db: Db, ai: AiClient | null, titles: string[]): Promise<ClassifyResponse> {
   const pre = titles.map((t) => preClassify(t))
@@ -71,7 +76,7 @@ export async function classifyTitles(db: Db, ai: AiClient | null, titles: string
     if (hit) byTitle.set(t, hit.label)
   }
   const missing = unknown.filter((t) => !byTitle.has(t))
-  const label = (t: string, i: number): TitleLabel => pre[i] ?? byTitle.get(t.trim()) ?? 'other'
+  const label = (t: string, i: number): TitleLabel | null => pre[i] ?? byTitle.get(t.trim()) ?? null
   if (missing.length === 0) return { labels: titles.map(label), source: 'cache' }
 
   if (!ai || !(await canSpend(db))) return { labels: titles.map(label), source: 'paused' }
@@ -80,17 +85,22 @@ export async function classifyTitles(db: Db, ai: AiClient | null, titles: string
     result = await ai.classify(missing)
   } catch (error: unknown) {
     console.error('classify_ai_failed', error instanceof Error ? error.message : 'unknown')
+    const guess = classifyEstimate(missing)
+    await record(db, 'classify_failed', MODEL, guess.inputTokens, guess.outputTokens)
     return { labels: titles.map(label), source: 'paused' }
   }
   await record(db, 'classify', MODEL, result.usage.inputTokens, result.usage.outputTokens)
+  const answered = missing.flatMap((t, i) => {
+    const l = result.labels[i]
+    return l ? [[t, l] as const] : []
+  })
   await Promise.all(
-    missing.map((t, i) => {
-      const l = result.labels[i] ?? 'other'
+    answered.map(([t, l]) => {
       byTitle.set(t, l)
       return writeCache(db, titleKey(t), 'classify', { label: l })
     }),
   )
-  return { labels: titles.map(label), source: 'ai' }
+  return { labels: titles.map(label), source: answered.length > 0 ? 'ai' : 'paused' }
 }
 
 export async function explainChange(db: Db, ai: AiClient | null, before: string, after: string): Promise<ExplainResponse> {
@@ -103,6 +113,7 @@ export async function explainChange(db: Db, ai: AiClient | null, before: string,
     result = await ai.explain(before, after)
   } catch (error: unknown) {
     console.error('explain_ai_failed', error instanceof Error ? error.message : 'unknown')
+    await record(db, 'explain_failed', MODEL, EXPLAIN_ESTIMATE.inputTokens, EXPLAIN_ESTIMATE.outputTokens)
     return { line: null, source: 'paused' }
   }
   const { line, usage } = result
@@ -137,7 +148,13 @@ export async function createShare(db: Db, payload: SharePayload): Promise<string
   return id
 }
 
-export async function readShare(db: Db, id: string): Promise<SharePayload | null> {
-  const { rows } = await db.query<{ payload: SharePayload }>('UPDATE shares SET views = views + 1 WHERE id = $1 RETURNING payload', [id])
-  return rows[0]?.payload ?? null
+/** Counts the visit and returns the record with its view count, so the page can say how often it was opened. */
+export async function readShare(db: Db, id: string): Promise<ShareRecord | null> {
+  const { rows } = await db.query<{ payload: SharePayload; views: number | string; created_at: Date | string }>(
+    'UPDATE shares SET views = views + 1 WHERE id = $1 RETURNING payload, views, created_at',
+    [id],
+  )
+  const row = rows[0]
+  if (!row) return null
+  return { ...row.payload, views: Number(row.views), keptSince: new Date(row.created_at).toISOString() }
 }

@@ -26,6 +26,13 @@
   to = "/index.html"
   status = 200
 
+# Anything else is a real 404 that still renders the app's own not-found page. Static files and
+# /api/* function routes are matched before this rule.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 404
+
 [[headers]]
   for = "/*"
   [headers.values]

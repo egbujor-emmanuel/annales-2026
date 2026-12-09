@@ -39,8 +39,27 @@ export function entryFor(
   return title ? `On ${when} ${who} ${what} “${title}”.` : `On ${when} ${who} ${what} a new version.`
 }
 
-/** "ahead of 71% of 143 builders" or "143 builders so far" when the cohort is too small for a percentile. */
-export function cohortLine(p: { kind: 'percentile'; value: number; n: number } | { kind: 'too_few'; n: number; needed: number }): string {
+/**
+ * "ahead of 71% of 143 builders" from 20 builders up. Below that, a plain standing among the others so far:
+ * "more than 2 of the 3 others so far, fewer than 1". The visitor is counted in n, never in below or above.
+ */
+export function cohortLine(
+  p: { kind: 'percentile'; value: number; n: number } | { kind: 'too_few'; n: number; needed: number; below: number; above: number },
+): string {
   if (p.kind === 'percentile') return `ahead of ${p.value}% of ${plural(p.n, 'builder')}`
-  return `${plural(p.n, 'builder')} so far; percentiles start at ${p.needed}`
+  const others = p.n - 1
+  if (others <= 0) return 'you’re the first builder here, so there’s no one to compare with yet'
+  const same = Math.max(0, others - p.below - p.above)
+  const group = others === 1 ? 'the one other builder so far' : `the ${others} other builders so far`
+  const parts = [
+    ...(p.below > 0 ? [`more than ${p.below}`] : []),
+    ...(p.above > 0 ? [`fewer than ${p.above}`] : []),
+    ...(same > 0 ? [`level with ${same}`] : []),
+  ]
+  // Name the group once, after the first part: "more than 2 of the 3 other builders so far, fewer than 1".
+  if (parts.length === 1 && (p.below === others || p.above === others || same === others)) {
+    const verb = p.below === others ? 'more than' : p.above === others ? 'fewer than' : 'level with'
+    return `${verb} ${others === 1 ? group : `all ${group.slice(4)}`}`
+  }
+  return [`${parts[0]} of ${group}`, ...parts.slice(1)].join(', ')
 }

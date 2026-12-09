@@ -30,6 +30,9 @@ describe('chronicle', () => {
 
   it('shows n with every cohort comparison', () => {
     expect(cohortLine({ kind: 'percentile', value: 71, n: 143 })).toBe('ahead of 71% of 143 builders')
-    expect(cohortLine({ kind: 'too_few', n: 3, needed: 20 })).toBe('3 builders so far; percentiles start at 20')
+    expect(cohortLine({ kind: 'too_few', n: 1, needed: 20, below: 0, above: 0 })).toMatch(/first builder/)
+    expect(cohortLine({ kind: 'too_few', n: 4, needed: 20, below: 2, above: 1 })).toBe('more than 2 of the 3 other builders so far, fewer than 1')
+    expect(cohortLine({ kind: 'too_few', n: 3, needed: 20, below: 0, above: 0 })).toBe('level with all 2 other builders so far')
+    expect(cohortLine({ kind: 'too_few', n: 2, needed: 20, below: 1, above: 0 })).toBe('more than the one other builder so far')
   })
 })

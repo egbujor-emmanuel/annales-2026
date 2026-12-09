@@ -12,11 +12,11 @@ Your own Netlify account is the test account. There's nothing to install and no 
 |---|---|---|
 | 1 | Open [annales-app.netlify.app](https://annales-app.netlify.app) | The reel already playing: real 2026 production deploys of 12 public open-source sites on Netlify (kubernetes.io, vite.dev, vuejs.org…), each opened at its permanent deploy address. Sign in and it becomes your own deploys |
 | 2 | Press **Sign in with Netlify** and approve | You're back on `/year`, and your sites load one by one |
-| 3 | Scroll | You fly through a tunnel of your own deploy screenshots, then see the first version of the year and your busiest site's reel, version by version |
+| 3 | Scroll | You fly through a tunnel of your own deploy screenshots, then see the first version of the year and your busiest photographed site's reel, version by version |
 | 4 | Keep scrolling | Every day of your year as a calendar (longest run, busiest day with its real commit titles), the redesigns with a one-line AI description each, what you shipped, the builds that failed, your team, and your first and latest versions side by side |
 | 5 | Press **Add my counts and compare**, then **Publish my record** | Your place among other builders (with n), and a public `/r/<id>` page to open in a private window |
 
-No deploys in 2026? The start page plays our own history, and any published record page opens without signing in.
+No deploys in 2026? The start page plays real 2026 deploys of 12 public open-source sites, and any published record page opens without signing in.
 
 Run it locally:
 
@@ -34,13 +34,13 @@ Every Netlify deploy is immutable. It keeps its own address, its build record an
 
 1. **The opening.** Scroll flies you through a tunnel of your year's own deploy screenshots.
 2. **It started on…** The first version Netlify photographed this year, with its commit title.
-3. **The reel.** Your busiest site, version by version, in a 3D lens reel; each frame opens at its permanent address.
+3. **The reel.** Your busiest site that Netlify photographed (it says so when that isn’t your busiest overall), version by version, in a 3D lens reel; each frame opens at its permanent address.
 4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles. A year that fits in a month or two is drawn close-up, with each day's deploy count.
-5. **The redesigns.** A Web Worker compares every pair of screenshots in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
+5. **The redesigns.** A Web Worker compares each version of that site with the one before it (up to 160 screenshots, sampled evenly) in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
 6. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
 7. **The hard ones.** Failed builds grouped by cause, the longest losing streak, and the deploy that got it building again. Cancelled builds aren't counted as failures.
 8. **Your team.** Who shipped what, from your team's member list and Git committers. Names never leave the browser.
-9. **Among everyone.** An opt-in comparison with every builder who has used Annales, with n always shown and no percentile below 20 builders.
+9. **Among everyone.** Your production deploys set against the 12 public sites on the start page, then an opt-in comparison with every builder who has used Annales. From 20 builders it’s a percentile; below that, a plain standing ("more than 2 of the 3 other builders so far"), with n always shown.
 10. **The ending.** Your first and latest versions side by side.
 11. **Your record.** An opt-in public page with the time-lapse, the redesigns and your totals.
 
@@ -56,7 +56,7 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
  ├─ api.netlify.com           ← OAuth token held in this tab only; paced reads of teams, sites, deploys
  ├─ screenshot CDN → Worker   ← perceptual diff, 48×30 grayscale, 0 credits
  └─ /api/* Netlify Functions  ← never receive the token (they refuse one)
-      ├─ POST /api/cohort     8 counts → Netlify Database → percentiles (n ≥ 20)
+      ├─ POST /api/cohort     8 counts → Netlify Database → standing, percentiles from n ≥ 20
       ├─ POST /api/classify   unknown titles → cache → AI Gateway (typed)
       ├─ POST /api/explain    two screenshot URLs (CDN only) → cache → AI Gateway (vision)
       ├─ POST/GET /api/share  strict aggregates → Netlify Database → /r/<id>
@@ -71,4 +71,4 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | The token never reaches our functions | [`netlify/lib/http.test.ts`](netlify/lib/http.test.ts), [`src/lib/apiClient.test.ts`](src/lib/apiClient.test.ts), e2e "never sends the token to /api" |
 | Cohort, cache and spend ceiling work against real Postgres | [`netlify/lib/services.test.ts`](netlify/lib/services.test.ts) (runs on `@netlify/database-dev`) |
 | Every invariant has a test | [THREAT_MODEL.md](THREAT_MODEL.md) |
-| AI Gateway and Netlify Database work in production | [`/api/health`](https://annales-app.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own year: [`/r/UdiTWXujBJ`](https://annales-app.netlify.app/r/UdiTWXujBJ) |
+| AI Gateway and Netlify Database work in production | [`/api/health`](https://annales-app.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own build week (a small one: 4 deploys), with its view count read from the database: [`/r/UdiTWXujBJ`](https://annales-app.netlify.app/r/UdiTWXujBJ) |

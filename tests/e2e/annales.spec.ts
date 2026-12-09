@@ -146,7 +146,7 @@ test('a short history plays in place and can be paused', async ({ page }) => {
   const pause = page.getByRole('button', { name: 'Pause' })
   await expect(pause).toBeVisible({ timeout: 30_000 })
   await pause.click()
-  await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
 })
 
 test.describe('other pages', () => {

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Home } from './pages/Home'
 import { usePath } from './router'
 
@@ -7,6 +7,13 @@ const Judges = lazy(() => import('./pages/Judges'))
 const How = lazy(() => import('./pages/How'))
 const Record = lazy(() => import('./pages/Record'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+
+const BASE_TITLE = 'Annales: your year on Netlify, played back'
+const TITLES: Record<string, string> = {
+  '/year': 'Annales: your 2026',
+  '/judges': 'Annales: for judges',
+  '/how': 'Annales: how it works',
+}
 
 export default function App() {
   const path = usePath()
@@ -18,5 +25,9 @@ export default function App() {
   else if (path === '/how') page = <How />
   else if (record) page = <Record id={record[1]} />
   else page = <NotFound />
+  const title = path === '/' ? BASE_TITLE : (TITLES[path] ?? (record ? 'Annales: a year on the record' : 'Annales: nothing here'))
+  useEffect(() => {
+    document.title = title
+  }, [title])
   return <Suspense fallback={<div className="min-h-dvh" />}>{page}</Suspense>
 }

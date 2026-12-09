@@ -4,6 +4,10 @@ export const API_ORIGIN = 'https://api.netlify.com'
 const HEADROOM = 0.1
 const MAX_RETRIES = 4
 const PER_PAGE = 100
+/** One request may hang this long before it is abandoned and retried. */
+const REQUEST_TIMEOUT_MS = 20_000
+/** Never wait longer than this on a Retry-After or rate-limit reset, whatever the header says. */
+export const MAX_WAIT_MS = 65_000
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -26,7 +30,7 @@ export interface NetlifyResult<T> {
 }
 
 export class NetlifyApiError extends Error {
-  readonly code: 'unauthorized' | 'refused_host' | 'rate_limited' | 'http_error'
+  readonly code: 'unauthorized' | 'refused_host' | 'rate_limited' | 'http_error' | 'network'
   readonly status: number | null
 
   constructor(code: NetlifyApiError['code'], status: number | null = null) {
@@ -52,7 +56,7 @@ export function parseNextLink(link: string | null): string | null {
 export function computeDelayMs({ limit, remaining, resetEpochSec, nowMs }: RateState): number {
   if (limit === null || remaining === null || resetEpochSec === null) return 0
   if (remaining > limit * HEADROOM) return 0
-  return Math.max(0, resetEpochSec * 1000 - nowMs)
+  return Math.min(MAX_WAIT_MS, Math.max(0, resetEpochSec * 1000 - nowMs))
 }
 
 function headerNumber(res: Response, name: string): number | null {
@@ -70,11 +74,17 @@ export async function netlifyGet<T>(url: string, token: string, opts: NetlifyCli
   const now = opts.now ?? (() => Date.now())
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    const res = await fetcher(url, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await fetchOnce(fetcher, url, token)
+    if (res === null) {
+      // Offline, DNS, CORS or a hung request: back off and try again, then give up with a typed error.
+      if (attempt === MAX_RETRIES) throw new NetlifyApiError('network')
+      await sleep(Math.min(MAX_WAIT_MS, 1000 * 2 ** attempt))
+      continue
+    }
     if (res.status === 401 || res.status === 403) throw new NetlifyApiError('unauthorized', res.status)
     if (res.status === 429) {
       const retryAfter = headerNumber(res, 'retry-after') ?? 2 ** attempt
-      await sleep(retryAfter * 1000)
+      await sleep(Math.min(MAX_WAIT_MS, Math.max(0, retryAfter * 1000)))
       continue
     }
     if (!res.ok) throw new NetlifyApiError('http_error', res.status)
@@ -84,11 +94,29 @@ export async function netlifyGet<T>(url: string, token: string, opts: NetlifyCli
       resetEpochSec: headerNumber(res, 'x-ratelimit-reset'),
       nowMs: now(),
     })
-    const data = (await res.json()) as T
+    let data: T
+    try {
+      data = (await res.json()) as T
+    } catch {
+      throw new NetlifyApiError('http_error', res.status)
+    }
     if (delay > 0) await sleep(delay)
     return { data, next: parseNextLink(res.headers.get('link')) }
   }
   throw new NetlifyApiError('rate_limited', 429)
+}
+
+/** One attempt with a timeout. null means the request never produced a response. */
+async function fetchOnce(fetcher: Fetcher, url: string, token: string): Promise<Response | null> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    return await fetcher(url, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 async function collectAll<T>(
@@ -140,6 +168,12 @@ export async function listDeploysSince(
     onPage && ((soFar) => onPage(inPeriod(soFar))),
   )
   return inPeriod(all)
+}
+
+/** The newest page of a site's deploys (up to 100): enough for a teaser, without reading the whole year. */
+export async function listRecentDeploys(siteId: string, token: string, opts: NetlifyClientOptions = {}): Promise<Deploy[]> {
+  const url = `${API_ORIGIN}/api/v1/sites/${encodeURIComponent(siteId)}/deploys?per_page=${PER_PAGE}`
+  return (await netlifyGet<Deploy[]>(url, token, opts)).data
 }
 
 export function listMembers(accountSlug: string, token: string, opts: NetlifyClientOptions = {}): Promise<Member[]> {

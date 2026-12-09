@@ -1,3 +1,4 @@
+import { cleanTitle } from './chronicle'
 import { isCancelled, isFailure } from './failures'
 import type { Deploy } from './types'
 import type { FailStreak } from './year'
@@ -7,6 +8,16 @@ const DAY_MS = 86_400_000
 /** Local calendar day number (days since the epoch) for a timestamp, given the visitor's UTC offset in minutes. */
 function localDay(iso: string, offsetMinutes: number): number {
   return Math.floor((Date.parse(iso) + offsetMinutes * 60_000) / DAY_MS)
+}
+
+/**
+ * The deploy's local day, kept inside the year: a deploy late on 31 December UTC can fall on 1 January in the
+ * visitor's zone (and the reverse). The counts use UTC years, so the day is clamped to the year's first or last day.
+ */
+function dayInYear(iso: string, year: number, offsetMinutes: number): number {
+  const first = Date.UTC(year, 0, 1) / DAY_MS
+  const last = Date.UTC(year + 1, 0, 1) / DAY_MS - 1
+  return Math.min(last, Math.max(first, localDay(iso, offsetMinutes)))
 }
 
 /** Same filter as summarizeYear, so the calendar and the counts always agree. */
@@ -33,7 +44,7 @@ export function calendarYear(deploys: readonly Deploy[], year: number, offsetMin
   const counts = new Map<number, { deploys: number; failed: number }>()
   for (const d of deploys) {
     if (!inYear(d, year)) continue
-    const key = localDay(d.created_at, offsetMinutes)
+    const key = dayInYear(d.created_at, year, offsetMinutes)
     const c = counts.get(key) ?? { deploys: 0, failed: 0 }
     counts.set(key, { deploys: c.deploys + 1, failed: c.failed + (isFailure(d) ? 1 : 0) })
   }
@@ -62,7 +73,7 @@ export interface DayRun {
 
 /** The longest run of consecutive days with a deploy. Same rule as summarizeYear.longestDayStreak. */
 export function longestRun(deploys: readonly Deploy[], year: number, offsetMinutes: number): DayRun | null {
-  const days = [...new Set(deploys.filter((d) => inYear(d, year)).map((d) => localDay(d.created_at, offsetMinutes)))].sort((a, b) => a - b)
+  const days = [...new Set(deploys.filter((d) => inYear(d, year)).map((d) => dayInYear(d.created_at, year, offsetMinutes)))].sort((a, b) => a - b)
   if (days.length === 0) return null
   let best = { length: 1, end: days[0] }
   let current = 1
@@ -86,8 +97,10 @@ export function busiestDay(deploys: readonly Deploy[], year: number, offsetMinut
   const byDay = new Map<number, Deploy[]>()
   for (const d of deploys) {
     if (!inYear(d, year)) continue
-    const key = localDay(d.created_at, offsetMinutes)
-    byDay.set(key, [...(byDay.get(key) ?? []), d])
+    const key = dayInYear(d.created_at, year, offsetMinutes)
+    const list = byDay.get(key)
+    if (list) list.push(d)
+    else byDay.set(key, [d])
   }
   let best: [number, Deploy[]] | null = null
   for (const entry of byDay) {
@@ -96,8 +109,8 @@ export function busiestDay(deploys: readonly Deploy[], year: number, offsetMinut
   if (!best) return null
   const titles = [...best[1]]
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-    .map((d) => (d.title ?? d.commit_message ?? '').split('\n')[0].trim())
-    .filter(Boolean)
+    .map((d) => cleanTitle(d.title ?? d.commit_message ?? null))
+    .filter((t): t is string => t !== null)
   return { date: new Date(best[0] * DAY_MS).toISOString().slice(0, 10), deploys: best[1].length, titles: [...new Set(titles)] }
 }
 

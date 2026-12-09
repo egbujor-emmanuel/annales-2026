@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../components/Board'
 import { Masthead } from '../components/Masthead'
 import { YearCarousel, type YearSlide } from '../components/YearCarousel'
@@ -20,7 +20,7 @@ import { bookendSite, busiestDay, calendarView, calendarYear, firstDeploy, longe
 import { coatsFrom, sample, type Coat } from '../lib/timeline'
 import type { Member } from '../lib/types'
 import { summarizeYear } from '../lib/year'
-import { useReducedMotion, useSmoothScroll } from '../motion'
+import { ScrollTrigger, useReducedMotion, useSmoothScroll } from '../motion'
 import { SignInButton } from './Home'
 
 const YEAR = new Date().getFullYear()
@@ -53,7 +53,7 @@ const SIGNED_OUT_TEXT: Record<string, string> = {
 function SignedOut({ reason }: { reason?: string }) {
   return (
     <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-16 sm:px-8">
-      <p className="t-year">{YEAR}</p>
+      <h1 className="t-year">{YEAR}</h1>
       <p className="measure mt-8">{reason ? SIGNED_OUT_TEXT[reason] : 'Sign in with Netlify to play back your year.'}</p>
       <div className="mt-8">
         <SignInButton />
@@ -74,7 +74,7 @@ function Opening({ load, latest }: { load: LoadState | null; latest: SiteYear | 
   return (
     <main className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-10 px-4 pb-24 pt-12 sm:px-8 md:grid-cols-12">
       <div className="md:col-span-5">
-        <p className="t-year">{YEAR}</p>
+        <h1 className="t-year">{YEAR}</h1>
         <p className="mt-8 measure" role="status" aria-live="polite">
           {status}
         </p>
@@ -104,12 +104,28 @@ function reelSlide(c: Coat, siteName: string, redesign: boolean): YearSlide {
   }
 }
 
-function Film({ load, members, complete, onSignOut }: { load: LoadState; members: Member[]; complete: boolean; onSignOut: () => void }) {
+interface FilmProps {
+  load: LoadState
+  members: Member[]
+  membersFailed: boolean
+  complete: boolean
+  onSignOut: () => void
+}
+
+function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) {
   const reduced = useReducedMotion()
   useSmoothScroll(!reduced)
-  // The reel is pinned to a site by id, so sites streaming in later never yank it away mid-film.
-  // It opens on the busiest site read so far that actually has screenshots.
-  const [siteId, setSiteId] = useState(() => (load.siteYears.find((s) => coatsFrom(s.deploys, { productionOnly: false }).length > 0) ?? load.siteYears[0])?.site.id ?? null)
+  // The reel follows the busiest site that Netlify photographed. Sites stream in, so it may move to a busier one
+  // while the account is still being read; once every site is in, it is pinned and never changes again.
+  const photographed = load.siteYears.find((s) => coatsFrom(s.deploys, { productionOnly: false }).length > 0) ?? load.siteYears[0]
+  const candidateId = photographed?.site.id ?? null
+  const [siteId, setSiteId] = useState(candidateId)
+  const pinned = useRef(false)
+  useEffect(() => {
+    if (pinned.current) return
+    if (candidateId !== siteId) setSiteId(candidateId)
+    if (complete) pinned.current = true
+  }, [candidateId, siteId, complete])
   const [lines, setLines] = useState<Record<string, string | null>>({})
   const onLines = useCallback((l: Record<string, string | null>) => setLines(l), [])
 
@@ -122,10 +138,18 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
 
   // Every photographed version across the account: the tunnel and the two bookends come from these.
   const allCoats = useMemo(() => coatsFrom(allDeploys, { productionOnly: false }), [allDeploys])
-  const tunnelFrames = useMemo(() => sample(allCoats, TUNNEL_FRAMES).map((c) => ({ id: c.id, src: c.screenshot })), [allCoats])
-  const first = allCoats[0]
-  // The story starts at the year's first deploy, even when Netlify didn't photograph that one.
+  const tunnelFrames = useMemo(
+    () =>
+      sample(allCoats, TUNNEL_FRAMES).map((c) => ({
+        id: c.id,
+        src: c.screenshot,
+      })),
+    [allCoats],
+  )
+  // The story starts at the year's first deploy, even when Netlify didn't photograph that one. Its picture is the
+  // first photograph of that same site when there is one, so the words and the image are about one thing.
   const opener = useMemo(() => firstDeploy(allDeploys, YEAR), [allDeploys])
+  const first = (opener && allCoats.find((c) => c.siteId === opener.site_id)) || allCoats[0]
 
   const days = useMemo(() => calendarYear(allDeploys, YEAR, OFFSET), [allDeploys])
   const closeUp = useMemo(() => calendarView(days).closeUp, [days])
@@ -138,25 +162,47 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
     const prod = coatsFrom(deploys, { productionOnly: true })
     const usePreviews = prod.length < MIN_PRODUCTION_COATS
     const chosen = usePreviews ? coatsFrom(deploys, { productionOnly: false }) : prod
-    return { coats: sample(chosen, MAX_COATS), sourceCount: chosen.length, previewsIncluded: usePreviews }
+    return {
+      coats: sample(chosen, MAX_COATS),
+      sourceCount: chosen.length,
+      previewsIncluded: usePreviews,
+    }
   }, [main])
   const redesigns = useRedesigns(coats)
-  const redesignIds = useMemo(() => new Set(redesigns.status === 'done' ? redesigns.redesigns.map((r) => r.afterId) : []), [redesigns])
+  // Keyed on the ids themselves: detection reports progress many times, and each report must not rebuild the reel.
+  const redesignKey = redesigns.status === 'done' ? redesigns.redesigns.map((r) => r.afterId).join(',') : ''
+  const redesignIds = useMemo(() => new Set(redesignKey ? redesignKey.split(',') : []), [redesignKey])
   const reelSlides = useMemo(() => {
     const keep = new Set(coats.flatMap((c, i) => (redesignIds.has(c.id) ? [i] : [])))
     return sample(coats, REEL_FRAMES, keep).map((c) => reelSlide(c, main?.site.name ?? 'Your site', redesignIds.has(c.id)))
   }, [coats, redesignIds, main])
   const redesignsSettled = redesigns.status === 'done' || redesigns.status === 'unsupported' || redesigns.status === 'failed'
-  // Comparing needs a real redesign count; until detection finishes there isn't one to send.
+  // Comparing sends counts as final, so it waits for complete counts and says why when they can't be.
+  const partialRead = load.phase !== 'done' || load.sitesFailed > 0 || load.sitesSkipped > 0 || load.sitesActive > load.sitesPlanned
   const cohortWaiting = !complete
     ? 'Waiting for the rest of your sites, so the counts you send are final…'
-    : redesigns.status === 'done' ? null : redesigns.status === 'unsupported' || redesigns.status === 'failed' ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.' : 'Waiting for the redesign count…'
+    : partialRead
+      ? 'Not every site was read this time, so your counts would be incomplete and comparing is off. Reload the page to read them again.'
+      : redesigns.status === 'unsupported' || redesigns.status === 'failed'
+        ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.'
+        : redesigns.status !== 'done'
+          ? 'Waiting for the redesign count…'
+          : coats.length >= 2 && redesigns.compared < 2
+            ? 'Too few screenshots could be read to count redesigns, so there’s no redesign count to send.'
+            : null
+
   // The ending compares one site with itself; the reel's site when it has two photographed versions.
   const ending = useMemo(() => {
     const id = bookendSite(allCoats, main?.site.id ?? null)
     const own = id ? allCoats.filter((c) => c.siteId === id) : []
     return own.length > 1 ? { siteId: id as string, first: own[0], last: own[own.length - 1] } : null
   }, [allCoats, main])
+  // Sites, the reel and the calendar's close-up arrive while the film plays and change the page's height, so every
+  // scroll trigger below them is re-measured once things settle.
+  useEffect(() => {
+    const id = window.setTimeout(() => ScrollTrigger.refresh(), 250)
+    return () => window.clearTimeout(id)
+  }, [siteYears, closeUp, reelSlides.length, redesigns.status])
   const siteSummary = useMemo(() => summarizeYear(main?.deploys ?? [], YEAR, OFFSET), [main])
 
   const share: SharePayload | null = useMemo(() => {
@@ -182,17 +228,51 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
               const before = byId.get(r.beforeId)
               const after = byId.get(r.afterId)
               return before && after && ok(before.screenshot) && ok(after.screenshot)
-                ? [{ before: before.screenshot, after: after.screenshot, dateIso: after.createdAt, line: lines[after.id] ?? null }]
+                ? [
+                    {
+                      before: before.screenshot,
+                      after: after.screenshot,
+                      dateIso: after.createdAt,
+                      line: lines[after.id] ?? null,
+                    },
+                  ]
                 : []
             })
           : [],
     }
   }, [main, coats, siteSummary, redesigns, lines])
 
+  // A record stores the AI sentence for each redesign, so it waits until every one has an answer (or a refusal).
+  const coatIds = new Set(coats.map((c) => c.id))
+  const linesPending =
+    redesigns.status === 'done' && redesigns.redesigns.some((r) => coatIds.has(r.beforeId) && coatIds.has(r.afterId) && !(r.afterId in lines))
+  const recordWaiting = !redesignsSettled
+    ? 'Waiting for redesign detection to finish, so the record includes them…'
+    : linesPending
+      ? 'Waiting for the AI to describe each redesign, so the record includes its sentences…'
+      : null
+
   if (siteYears.length === 0) {
+    const unread = load.sitesFailed + load.sitesSkipped
+    if (unread > 0 || load.phase !== 'done') {
+      return (
+        <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-16 sm:px-8">
+          <h1 className="t-year">{YEAR}</h1>
+          <p className="entry mt-8" role="alert">
+            Annales couldn’t read your sites this time, so there’s nothing to play yet.
+          </p>
+          <p className="measure mt-4 text-cinis">
+            {load.sitesFailed > 0 ? `Netlify didn’t return ${plural(load.sitesFailed, 'site')}. ` : ''}
+            {load.sitesSkipped > 0 ? `${plural(load.sitesSkipped, 'site')} ${load.sitesSkipped === 1 ? 'is' : 'are'} hidden from your sign-in. ` : ''}
+            {load.phase !== 'done' ? 'The read stopped before it finished. ' : ''}
+            Reload the page to try again.
+          </p>
+        </main>
+      )
+    }
     return (
       <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-16 sm:px-8">
-        <p className="t-year">{YEAR}</p>
+        <h1 className="t-year">{YEAR}</h1>
         <p className="entry mt-8">Your sites had no deploys in {YEAR} yet.</p>
         <p className="measure mt-4 text-cinis">
           Annales read {plural(load.sitesActive, 'site')} touched this year out of {plural(load.sitesTotal, 'site')}. Ship something and come back: every deploy
@@ -206,7 +286,14 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
     siteYears.length > 1 ? (
       <label className="flex items-center gap-3 text-cap">
         <span className="text-cinis">Site</span>
-        <select className="min-h-[44px] rounded-[3px] bg-calx-old px-3 text-body" value={main.site.id} onChange={(e) => setSiteId(e.target.value)}>
+        <select
+          className="min-h-[44px] rounded-[3px] bg-calx-old px-3 text-body"
+          value={main.site.id}
+          onChange={(e) => {
+            pinned.current = true // a site the visitor picked is never replaced by a busier one arriving later
+            setSiteId(e.target.value)
+          }}
+        >
           {siteYears.map((s) => (
             <option key={s.site.id} value={s.site.id}>
               {s.site.name} ({s.deploys.length})
@@ -226,11 +313,24 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         ? `You deployed ${plural(summary.total, 'time')} this year, all to ${siteYears[0].site.name}.`
         : `You deployed ${plural(summary.total, 'time')} this year. ${siteYears[0].site.name} is the only site with finished builds Annales could read.`
 
+  // When the busiest site has no photographs the reel follows another one, and says so instead of switching silently.
+  const busiestSite = siteYears[0]
+  const reelSwitched = Boolean(
+    busiestSite && main && busiestSite.site.id !== main.site.id && busiestSite.site.id !== photographed?.site.id && photographed?.site.id === main.site.id,
+  )
   const reelLine =
     coats.length > 1 ? (
-      <>
-        Then <SiteName name={main.site.name} /> went through {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
-      </>
+      reelSwitched ? (
+        <>
+          {busiestSite.site.name} has no screenshots this year, so the reel follows <SiteName name={main.site.name} />, through{' '}
+          {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
+        </>
+      ) : (
+        <>
+          Then <SiteName name={main.site.name} />
+          {siteYears.length > 1 && main.site.id === busiestSite?.site.id ? ', your busiest,' : ''} went through {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
+        </>
+      )
     ) : (
       <>
         <SiteName name={main.site.name} /> has one photographed version this year.
@@ -244,10 +344,15 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
   const busiestTitles = busiest && busiest.titles.length > 0 ? busiest.titles : []
   const busiestLine = busiest
     ? `Your busiest day was ${isoDay(busiest.date)}: ${plural(busiest.deploys, 'deploy')}${
-        busiestTitles.length > 1 ? `, from “${busiestTitles[0]}” to “${busiestTitles[busiestTitles.length - 1]}”` : busiestTitles.length === 1 ? `, “${busiestTitles[0]}”` : ''
+        busiestTitles.length > 1
+          ? `, from “${busiestTitles[0]}” to “${busiestTitles[busiestTitles.length - 1]}”`
+          : busiestTitles.length === 1
+            ? `, “${busiestTitles[0]}”`
+            : ''
       }.`
     : null
-  const runLine = run && run.length > 1 ? `Your longest run was ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.` : null
+  const runLine =
+    run && run.length > 1 ? `Your longest run was ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.` : null
 
   return (
     <main>
@@ -299,14 +404,23 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
             <p className="act-sub">
               {siteName(opener.site_id)}
               {quoted(opener.title) ? `, ${quoted(opener.title)}` : ''}.{' '}
-              {dayMonth(opener.created_at, OFFSET) === dayMonth(first.createdAt, OFFSET)
+              {dayMonth(opener.created_at, OFFSET) === dayMonth(first.createdAt, OFFSET) && first.siteId === opener.site_id
                 ? 'The first version Netlify photographed this year.'
-                : `Netlify’s first photograph of the year came on ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
+                : first.siteId === opener.site_id
+                  ? `Netlify first photographed it on ${dayMonth(first.createdAt, OFFSET)}; that’s the picture here.`
+                  : `That deploy has no photograph. Netlify’s first of the year came on ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
             </p>
           </div>
           <figure className="md:col-span-8">
             <div className="frame">
-              <img src={first.screenshot} alt={`${siteName(first.siteId)} on ${dayMonth(first.createdAt, OFFSET)}, the first version Netlify photographed this year.`} crossOrigin="anonymous" loading="lazy" />
+              <img
+                src={first.screenshot}
+                alt={`${siteName(first.siteId)} on ${dayMonth(first.createdAt, OFFSET)}.`}
+                width={960}
+                height={600}
+                crossOrigin="anonymous"
+                loading="lazy"
+              />
             </div>
             {first.permalink && (
               <figcaption className="mt-3 text-cap">
@@ -365,9 +479,9 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
       </section>
 
       <Redesigns siteName={main.site.name} coats={coats} state={redesigns} offsetMinutes={OFFSET} onLines={onLines} />
-      <Shipped deploys={allDeploys} summary={summary} />
+      <Shipped deploys={allDeploys} summary={summary} complete={complete} />
       <HardOnes deploys={allDeploys} summary={summary} sites={sites} offsetMinutes={OFFSET} recovery={recovery} />
-      <Team deploys={allDeploys} members={members} accounts={load.accounts} />
+      <Team deploys={allDeploys} members={members} membersFailed={membersFailed} accounts={load.accounts} />
       <Cohort
         accountIds={load.accounts.map((a) => a.id)}
         entry={{
@@ -394,7 +508,14 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
             {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>
                 <div className="frame">
-                  <img src={c.screenshot} alt={`${siteName(c.siteId)} on ${dayMonth(c.createdAt, OFFSET)}.`} crossOrigin="anonymous" loading="lazy" />
+                  <img
+                    src={c.screenshot}
+                    alt={`${siteName(c.siteId)} on ${dayMonth(c.createdAt, OFFSET)}.`}
+                    width={960}
+                    height={600}
+                    crossOrigin="anonymous"
+                    loading="lazy"
+                  />
                 </div>
                 <figcaption className="mt-3">
                   <span className="font-semibold">{i === 0 ? 'First' : 'Latest'}</span>
@@ -409,7 +530,7 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         </section>
       )}
 
-      <RecordChapter payload={share} waiting={redesignsSettled ? null : 'Waiting for redesign detection to finish, so the record includes them…'} />
+      <RecordChapter payload={share} waiting={recordWaiting} />
     </main>
   )
 }
@@ -425,7 +546,7 @@ function Body({ state, onSignOut }: { state: YearState; onSignOut: () => void })
       </main>
     )
   if (state.status === 'loading') return <Opening load={state.load} latest={state.load?.reading ?? state.load?.siteYears[0]} />
-  return <Film load={state.load} members={state.members} complete={state.complete} onSignOut={onSignOut} />
+  return <Film load={state.load} members={state.members} membersFailed={state.membersFailed} complete={state.complete} onSignOut={onSignOut} />
 }
 
 export default function Year() {

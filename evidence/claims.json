@@ -10,7 +10,7 @@
     },
     {
       "id": "ai-gateway-in-production",
-      "claim": "AI Gateway writes the redesign sentences and title labels, and every call is recorded in the spend ledger",
+      "claim": "AI Gateway writes the redesign sentences and title labels, and every call is recorded in the spend ledger, failed ones included at a high estimate",
       "files": ["netlify/lib/ai.ts", "netlify/lib/ledger.ts", "netlify/functions/explain.mts", "netlify/functions/classify.mts"],
       "tests": ["netlify/lib/services.test.ts"],
       "live": [{ "path": "/api/health", "expectPositive": "aiSpentMicroUsd" }]
@@ -50,7 +50,7 @@
     },
     {
       "id": "cohort-threshold",
-      "claim": "Percentiles are shown only when at least 20 builders have opted in, and the cohort stores a salted hash, never an id",
+      "claim": "Percentiles are shown only when at least 20 builders have opted in (below that, a plain standing), and the cohort stores a salted hash, never an id",
       "files": ["netlify/lib/services.ts", "src/lib/cohort.ts"],
       "tests": ["netlify/lib/services.test.ts", "src/lib/cohort.test.ts"]
     },

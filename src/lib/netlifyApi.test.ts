@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { computeDelayMs, listDeploysSince, netlifyGet, parseNextLink } from './netlifyApi'
+import { MAX_WAIT_MS, NetlifyApiError, computeDelayMs, listDeploysSince, netlifyGet, parseNextLink } from './netlifyApi'
 import type { Deploy } from './types'
 
 function deploy(id: string, created_at: string): Deploy {
@@ -77,6 +77,29 @@ describe('netlifyGet', () => {
     const result = await netlifyGet<{ id: string }[]>('https://api.netlify.com/api/v1/sites', 't', { fetcher, sleep })
     expect(result.data).toEqual([{ id: 'a' }])
     expect(sleep).toHaveBeenCalledWith(2000)
+  })
+
+  it('never waits longer than the cap, whatever Retry-After says', async () => {
+    const sleep = vi.fn().mockResolvedValue(undefined)
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, { 'retry-after': '86400' }, 429))
+      .mockResolvedValueOnce(jsonResponse([]))
+    await netlifyGet('https://api.netlify.com/api/v1/sites', 't', { fetcher, sleep })
+    expect(sleep).toHaveBeenCalledWith(MAX_WAIT_MS)
+  })
+
+  it('retries a request that never got a response, then throws a typed network error', async () => {
+    const fetcher = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+    const err = await netlifyGet('https://api.netlify.com/api/v1/sites', 't', { fetcher, sleep: async () => {} }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetlifyApiError)
+    expect((err as NetlifyApiError).code).toBe('network')
+    expect(fetcher).toHaveBeenCalledTimes(5)
+  })
+
+  it('turns a body that is not JSON into a typed error', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response('<html>', { status: 200 }))
+    await expect(netlifyGet('https://api.netlify.com/api/v1/sites', 't', { fetcher, sleep: async () => {} })).rejects.toThrow('http_error')
   })
 
   it('throws a typed error on 401', async () => {

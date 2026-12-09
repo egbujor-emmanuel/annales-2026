@@ -35,6 +35,7 @@ export function useRedesigns(coats: readonly Coat[], top = 3): RedesignState {
       else setState({ status: 'failed' })
     }
     worker.onerror = () => setState({ status: 'failed' })
+    worker.onmessageerror = () => setState({ status: 'failed' })
     const request: FramesRequest = { coats: coats.map((c) => ({ id: c.id, url: c.screenshot })), top }
     worker.postMessage(request)
     return () => worker.terminate()

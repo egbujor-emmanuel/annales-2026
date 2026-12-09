@@ -95,7 +95,11 @@ export function Home() {
             />
           ) : (
             <div className="grid place-items-center text-cap opacity-75" style={{ height: STAGE_HEIGHT }}>
-              {publicYear.status === 'failed' ? 'The reel didn’t load. Sign in to see your own year.' : 'Reading the year from Netlify…'}
+              {publicYear.status === 'failed'
+                ? signedIn
+                  ? 'The public reel didn’t load. Your own year is one click away.'
+                  : 'The public reel didn’t load. Sign in to see your own year.'
+                : 'Reading the year from Netlify…'}
             </div>
           )}
         </section>

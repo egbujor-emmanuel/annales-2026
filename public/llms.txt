@@ -6,13 +6,13 @@ Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays i
 
 ## What it does
 - Opening: a scroll-driven tunnel of the visitor's own deploy screenshots, then the first version of the year.
-- Reel: the busiest site version by version, from Netlify's own deploy screenshots.
+- Reel: the busiest photographed site version by version, from Netlify's own deploy screenshots.
 - The year in days: a calendar of every day (deploys, failed builds, longest run, busiest day with its commit titles).
 - Redesigns: a deterministic perceptual diff (Web Worker, 48x30 grayscale, block means + tone histogram distance) finds the biggest visual changes; a vision model (gpt-5.4-nano via Netlify AI Gateway) writes one sentence per change. Each deploy's permanent address opens the site as it was.
 - What you shipped: deploy titles sorted by rules first, then by AI in one cached batch; busiest month, night deploys, build time, Agent Runner deploys.
 - The hard ones: failed builds grouped by cause (cancelled builds excluded), longest failure streak and the deploy that ended it.
 - Ending: the first and latest versions of the year side by side.
-- Among everyone: opt-in cohort percentiles from Netlify Database, shown only when n >= 20.
+- Among everyone: production deploys against the 12 public reference sites, then an opt-in cohort from Netlify Database: a plain standing below 20 builders, percentiles from n >= 20.
 - Records: opt-in public pages at /r/<id> with aggregates only.
 
 ## Netlify primitives
@@ -26,7 +26,7 @@ Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays i
 - [Judges](https://annales-app.netlify.app/judges): a five-minute path
 - [How it works](https://annales-app.netlify.app/how): mechanism, privacy and AI use
 - [Health](https://annales-app.netlify.app/api/health): JSON with the AI mode and spend against its ceiling
-- [A published record](https://annales-app.netlify.app/r/UdiTWXujBJ): Annales's own year, public, no sign-in
+- [A published record](https://annales-app.netlify.app/r/UdiTWXujBJ): Annales's own small build week (4 deploys), public, no sign-in, with its view count
 
 ## Optional
 - [OpenAPI](https://annales-app.netlify.app/api/openapi.json): the five endpoints, generated from the same zod contract the functions enforce

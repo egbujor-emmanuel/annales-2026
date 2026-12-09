@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadToken, signOut } from '../lib/auth'
 import { activeSites } from '../lib/loader'
-import { NetlifyApiError, listDeploysSince, listSites } from '../lib/netlifyApi'
+import { NetlifyApiError, listRecentDeploys, listSites } from '../lib/netlifyApi'
 import { ownFramesFrom, type OwnFrame, type PublicYear } from '../lib/reel'
 import type { Deploy, Site } from '../lib/types'
 
@@ -20,13 +20,20 @@ export type OwnLoad =
 
 const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === 'AbortError'
 
+function isPublicYear(v: unknown): v is PublicYear {
+  if (!v || typeof v !== 'object') return false
+  const frames = (v as { frames?: unknown }).frames
+  return Array.isArray(frames) && frames.length > 0 && frames.every((f) => f && typeof f === 'object' && typeof (f as { image?: unknown }).image === 'string')
+}
+
 function usePublicYear(): PublicLoad {
   const [load, setLoad] = useState<PublicLoad>({ status: 'loading' })
   useEffect(() => {
     let live = true
     fetch('/data/public-year.json')
-      .then((r) => (r.ok ? (r.json() as Promise<PublicYear>) : Promise.reject(new Error(String(r.status)))))
-      .then((data) => live && setLoad({ status: 'ready', data }))
+      .then((r) => (r.ok ? (r.json() as Promise<unknown>) : Promise.reject(new Error(String(r.status)))))
+      // A file without frames is as good as no file: the reel says so instead of waiting forever.
+      .then((data) => live && setLoad(isPublicYear(data) ? { status: 'ready', data } : { status: 'failed' }))
       .catch(() => live && setLoad({ status: 'failed' }))
     return () => {
       live = false
@@ -37,7 +44,8 @@ function usePublicYear(): PublicLoad {
 
 /** The signed-in visitor's own photographed deploys this year, from their most recently updated sites. */
 function useOwnFrames(year: number): OwnLoad {
-  const [load, setLoad] = useState<OwnLoad>({ status: 'signed_out' })
+  // Starts from the stored sign-in, so a signed-in visitor never sees a flash of the signed-out copy.
+  const [load, setLoad] = useState<OwnLoad>(() => (loadToken(window.sessionStorage) ? { status: 'reading', frames: [] } : { status: 'signed_out' }))
   useEffect(() => {
     const token = loadToken(window.sessionStorage)
     if (!token) return
@@ -48,9 +56,18 @@ function useOwnFrames(year: number): OwnLoad {
     void (async () => {
       try {
         const sites = activeSites(await listSites(token, opts), year).slice(0, OWN_SITES)
+        const since = Date.UTC(year, 0, 1)
         const read: { site: Site; deploys: Deploy[] }[] = []
         for (const site of sites) {
-          read.push({ site, deploys: await listDeploysSince(site.id, `${year}-01-01T00:00:00Z`, token, opts) })
+          // One site the sign-in can't see (403/404) or that fails is skipped; it never signs the visitor out
+          // and never throws away the frames already read. Only the site list itself can prove the sign-in is gone.
+          try {
+            const deploys = (await listRecentDeploys(site.id, token, opts)).filter((d) => Date.parse(d.created_at) >= since)
+            read.push({ site, deploys })
+          } catch (error: unknown) {
+            if (!live() || isAbort(error)) return
+            continue
+          }
           if (live()) setLoad({ status: 'reading', frames: ownFramesFrom(read, MAX_FRAMES) })
         }
         const frames = ownFramesFrom(read, MAX_FRAMES)

@@ -107,3 +107,19 @@ describe('bookendSite', () => {
     expect(bookendSite([coat('a'), coat('b')], 'a')).toBeNull()
   })
 })
+
+describe('year edges', () => {
+  it('keeps a deploy that falls into next year in the visitor’s zone on the year’s last day, so the calendar matches the count', () => {
+    const late = [d('2026-12-31T23:30:00Z')]
+    const cells = calendarYear(late, 2026, 120) // UTC+2: 1 January 2027 locally
+    expect(cells.reduce((n, c) => n + c.deploys, 0)).toBe(summarizeYear(late, 2026, 120).total)
+    expect(cells.at(-1)?.deploys).toBe(1)
+    expect(busiestDay(late, 2026, 120)?.date).toBe('2026-12-31')
+    expect(longestRun(late, 2026, 120)?.endDate).toBe('2026-12-31')
+  })
+
+  it('keeps an early 1 January deploy west of UTC on the year’s first day', () => {
+    const early = [d('2026-01-01T02:00:00Z')]
+    expect(calendarYear(early, 2026, -300)[0].deploys).toBe(1)
+  })
+})

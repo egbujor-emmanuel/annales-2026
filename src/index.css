@@ -526,6 +526,20 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    opacity: 0;
+    transition: opacity 0.45s ease-out;
+  }
+  .tunnel-card:not(.is-ready) {
+    background: transparent;
+    box-shadow: none;
+  }
+  .tunnel-card.is-ready img {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tunnel-card img {
+      transition: none;
+    }
   }
   .tunnel-title {
     position: relative;

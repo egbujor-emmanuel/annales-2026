@@ -45,6 +45,8 @@ export function useSmoothScroll(enabled: boolean): void {
     gsap.ticker.lagSmoothing(0)
     return () => {
       gsap.ticker.remove(tick)
+      // GSAP's default: smooth over frames longer than 500ms by treating them as 33ms.
+      gsap.ticker.lagSmoothing(500, 33)
       if (activeLenis === lenis) activeLenis = null
       lenis.destroy()
     }

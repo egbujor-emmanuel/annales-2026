@@ -1,4 +1,5 @@
 import { isFailure } from './failures'
+import { httpsOnly } from './timeline'
 import type { Deploy, Site } from './types'
 
 /** One frame of the baked public reel (scripts/bake-public-year.mjs). */
@@ -56,7 +57,7 @@ export function ownFramesFrom(siteYears: readonly { site: Site; deploys: readonl
         title: d.title,
         context: d.context,
         image: d.screenshot_url,
-        permalink: d.deploy_ssl_url ?? null,
+        permalink: httpsOnly(d.links?.permalink ?? d.deploy_ssl_url),
       })
     }
   }

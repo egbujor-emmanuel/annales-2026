@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { accountDigest, callApi } from './apiClient'
+import { accountDigest, callApi, failureText } from './apiClient'
 
 describe('callApi (invariant 1)', () => {
   it('sends no Authorization header and no credentials', async () => {
@@ -26,5 +26,15 @@ describe('callApi (invariant 1)', () => {
     const a = await accountDigest(['b', 'a'])
     expect(a).toMatch(/^[0-9a-f]{64}$/)
     expect(await accountDigest(['a', 'b'])).toBe(a)
+  })
+})
+
+describe('failureText', () => {
+  it('only suggests a retry when one can work', () => {
+    expect(failureText(400, 'The record wasn’t saved')).toMatch(/won’t help/)
+    expect(failureText(429, 'x')).toMatch(/Wait a minute/)
+    expect(failureText(503, 'x')).toMatch(/paused/)
+    expect(failureText(0, 'x')).toMatch(/connection/)
+    expect(failureText(500, 'x')).toMatch(/Try again in a minute/)
   })
 })

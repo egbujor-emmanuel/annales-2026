@@ -35,7 +35,7 @@ export default function How() {
           <h2 id="ai" className="pt-6 text-body font-semibold">Where AI is used</h2>
           <p>
             Two places, both through Netlify AI Gateway, and only to write words. A small vision model looks at the before and after screenshots of each
-            redesign and writes one sentence about what changed. Deploy titles that the built-in rules can’t sort are labelled in one batch. Every number,
+            redesign and writes one sentence about what changed. Deploy titles that the built-in rules can’t sort are labelled too: the 240 most common, in small batches, each title cached so it’s never paid for twice. Every number,
             ranking and comparison is computed by code, never by the model.
           </p>
           <p>
@@ -47,7 +47,7 @@ export default function How() {
           <p>
             If you choose to compare, your browser sends eight counts: deploys, production deploys, failed builds, days with a deploy, longest run of days,
             night deploys, sites and redesigns. They’re stored in Netlify Database under a hash of your account ids, salted again on the server, so the row
-            can’t be traced back to you. Percentiles appear once 20 builders have joined.
+            can’t be traced back to you. Percentiles appear once 20 builders have joined; before that you see a plain standing, such as more than 2 of the 3 other builders so far.
           </p>
 
           <h2 id="records" className="pt-6 text-body font-semibold">Record pages</h2>

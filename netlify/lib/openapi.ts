@@ -9,6 +9,7 @@ import {
   healthResponse,
   shareCreated,
   sharePayload,
+  shareRecord,
 } from '../../src/lib/contract'
 
 const schema = (s: z.ZodType): object => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' })
@@ -75,7 +76,7 @@ export function openApiDocument(serverUrl: string): object {
           summary: 'Read a published record',
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[A-Za-z0-9]{10}$' } }],
           responses: {
-            '200': { description: 'The record', content: { 'application/json': { schema: schema(sharePayload) } } },
+            '200': { description: 'The record, with how often it was opened and since when it has been kept', content: { 'application/json': { schema: schema(shareRecord) } } },
             '404': { description: 'No such record', content: { 'application/json': { schema: apiError } } },
           },
         },

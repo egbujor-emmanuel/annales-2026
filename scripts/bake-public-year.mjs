@@ -6,6 +6,11 @@
 //
 // Writes public/data/public-year.json and public/reel/<site>.webp.
 import { mkdir, writeFile } from 'node:fs/promises'
+
+const headline = (title) => {
+  const first = (title ?? '').split('\n')[0].trim()
+  return first || null
+}
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
@@ -112,7 +117,8 @@ try {
       month,
       deployId: pick.id,
       createdAt: pick.created_at,
-      title: pick.title ?? null,
+      // First line only: commit bodies can carry Co-authored-by trailers with people's email addresses.
+      title: headline(pick.title),
       branch: pick.branch ?? null,
       commitUrl: pick.commit_url ?? null,
       permalink,
@@ -125,6 +131,10 @@ try {
   await browser.close()
 }
 
+if (frames.length === 0) {
+  console.error('no frames captured; leaving the existing public-year.json alone')
+  process.exit(1)
+}
 const data = { year: YEAR, readAt: new Date().toISOString(), source: `${API}/sites/{site}/deploys?production=true`, frames }
 await writeFile('public/data/public-year.json', JSON.stringify(data, null, 2) + '\n')
 console.log(`wrote ${frames.length} frames`)

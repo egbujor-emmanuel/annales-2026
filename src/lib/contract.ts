@@ -50,7 +50,7 @@ export type CohortSubmission = z.infer<typeof cohortSubmission>
 
 export const percentile = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('percentile'), value: z.number().int(), n: z.number().int() }),
-  z.object({ kind: z.literal('too_few'), n: z.number().int(), needed: z.number().int() }),
+  z.object({ kind: z.literal('too_few'), n: z.number().int(), needed: z.number().int(), below: z.number().int(), above: z.number().int() }),
 ])
 
 export const cohortResponse = z.object({
@@ -64,7 +64,8 @@ export const TITLE_LABELS = ['feature', 'fix', 'content', 'chore', 'dependency',
 export const classifyRequest = z.object({ titles: z.array(z.string().min(1).max(200)).min(1).max(60) }).strict()
 export type ClassifyRequest = z.infer<typeof classifyRequest>
 export const classifyResponse = z.object({
-  labels: z.array(z.enum(TITLE_LABELS)),
+  /** One per title, in order. null: the rules couldn't place it and the model didn't answer this time. */
+  labels: z.array(z.enum(TITLE_LABELS).nullable()),
   source: z.enum(['ai', 'cache', 'paused']),
 })
 export type ClassifyResponse = z.infer<typeof classifyResponse>
@@ -92,6 +93,10 @@ export const sharePayload = z
   })
   .strict()
 export type SharePayload = z.infer<typeof sharePayload>
+
+/** A record as read back: what was published, plus how often it was opened and since when it's been kept. */
+export const shareRecord = sharePayload.extend({ views: z.number().int().min(0), keptSince: z.string().datetime() })
+export type ShareRecord = z.infer<typeof shareRecord>
 
 export const shareCreated = z.object({ id: z.string().regex(/^[A-Za-z0-9]{10}$/) })
 

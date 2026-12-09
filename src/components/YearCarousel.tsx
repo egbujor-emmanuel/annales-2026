@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 // Adapted from "3D Curved Carousel" by kedhareswer on 21st.dev
 // (21st.dev/@kedhareswer/components/3d-curved-carousel): one WebGL canvas, the centre card
@@ -163,7 +163,14 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
   const [reduced, setReduced] = useState(false)
   const api = useRef({ go: (_d: number) => {} })
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
+  // The WebGL scene depends on which images play, not on the array's identity: parents rebuild
+  // `slides` as data streams in, and a fresh array with the same frames must not restart the scene.
+  // Screenshot URLs never contain spaces, so a space-joined key is lossless.
+  const imagesKey = slides.map((s) => s.image).join(' ')
+  const images = useMemo(() => (imagesKey ? imagesKey.split(' ') : []), [imagesKey])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -215,7 +222,9 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
 
     let disposed = false
-    const tex = slides.map((s) => {
+    // The scene starts on the first frame, so the caption and counter must too.
+    setIndex(0)
+    const tex = images.map((src) => {
       const t = gl.createTexture() as WebGLTexture
       gl.bindTexture(gl.TEXTURE_2D, t)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([28, 28, 30, 255]))
@@ -238,7 +247,11 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
         entry.ready = true
         kick()
       }
-      img.src = s.image
+      // A screenshot that won't load stays a plain card; the caption's link still opens that deploy.
+      img.onerror = () => {
+        if (!disposed) kick()
+      }
+      img.src = src
       return entry
     })
 
@@ -387,8 +400,17 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
       }
     })
     io.observe(root)
+    // The GPU can drop the context (driver reset, too many tabs). Fall back to the plain image instead of a blank box.
+    const onLost = (e: Event): void => {
+      e.preventDefault()
+      disposed = true
+      cancelAnimationFrame(raf)
+      setNoGL(true)
+    }
+    canvas.addEventListener('webglcontextlost', onLost)
 
     return () => {
+      canvas.removeEventListener('webglcontextlost', onLost)
       disposed = true
       cancelAnimationFrame(raf)
       ro.disconnect()
@@ -403,7 +425,7 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
       gl.deleteBuffer(buf)
       gl.deleteProgram(prog)
     }
-  }, [n, slides])
+  }, [n, images])
 
   const slide = slides[index] ?? slides[0]
   if (!slide) return null
@@ -441,7 +463,7 @@ export function YearCarousel({ slides, label, name, autoplay = true, className =
         </span>
         <div className="ycar-btns">
           {!reduced && n > 1 && (
-            <button type="button" className="ycar-btn ycar-btn-text" aria-pressed={!playing} onClick={() => setPlaying((p) => !p)}>
+            <button type="button" className="ycar-btn ycar-btn-text" onClick={() => setPlaying((p) => !p)}>
               {playing ? 'Pause' : 'Play'}
             </button>
           )}

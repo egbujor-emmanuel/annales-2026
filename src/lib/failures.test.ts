@@ -23,7 +23,9 @@ describe('failures', () => {
     expect(causeOf("Deploy directory 'dist' does not exist")).toBe('missing_dir')
     expect(causeOf('Build exceeded the maximum allowed runtime')).toBe('timeout')
     expect(causeOf("Failed during stage 'building site': Build script returned non-zero exit code: 2")).toBe('build_command')
-    expect(causeOf(null)).toBe('other')
+    expect(causeOf(null)).toBe('unrecorded')
+    expect(causeOf('   ')).toBe('unrecorded')
+    expect(causeOf('Something unexpected')).toBe('other')
   })
 
   it('groups real failures by cause, largest first', () => {

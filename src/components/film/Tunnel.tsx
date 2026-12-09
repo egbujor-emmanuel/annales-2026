@@ -116,7 +116,16 @@ export function Tunnel({ frames, children, hint = 'Scroll to fly through your ye
               className="tunnel-card"
               style={{ width: cardWidth, zIndex: i + 1, opacity: 0 }}
             >
-              <img src={f.src} alt="" crossOrigin="anonymous" decoding="async" draggable={false} />
+              <img
+                src={f.src}
+                alt=""
+                crossOrigin="anonymous"
+                decoding="async"
+                fetchPriority={i < 4 ? 'high' : 'auto'}
+                draggable={false}
+                // A card shows nothing until its screenshot arrives, so the first shot never opens on empty boxes.
+                onLoad={(e) => e.currentTarget.parentElement?.classList.add('is-ready')}
+              />
             </div>
           ))}
         </div>

@@ -51,7 +51,14 @@ describe('cohort', () => {
   it('refuses a percentile until 20 builders have joined, and says how many there are', async () => {
     const res = await submitCohort(db, entry(1, 50), 'salt')
     expect(res.n).toBe(1)
-    expect(res.percentiles.total).toEqual({ kind: 'too_few', n: 1, needed: 20 })
+    expect(res.percentiles.total).toEqual({ kind: 'too_few', n: 1, needed: 20, below: 0, above: 0 })
+  })
+
+  it('below 20, reports a plain standing: how many others are below and above, never a percentile', async () => {
+    await submitCohort(db, entry(1, 5), 'salt')
+    await submitCohort(db, entry(2, 10), 'salt')
+    const res = await submitCohort(db, entry(3, 7), 'salt')
+    expect(res.percentiles.total).toEqual({ kind: 'too_few', n: 3, needed: 20, below: 1, above: 1 })
   })
 
   it('ranks against everyone once n ≥ 20', async () => {
@@ -118,7 +125,7 @@ describe('classify', () => {
     process.env.AI_CEILING_MICRO_USD = '0'
     const calls = { classify: [] as string[][], explain: 0 }
     const res = await classifyTitles(db, stubAi(calls), ['Homepage gallery'])
-    expect(res).toEqual({ labels: ['other'], source: 'paused' })
+    expect(res).toEqual({ labels: [null], source: 'paused' })
     expect(calls.classify).toHaveLength(0)
   })
 
@@ -134,10 +141,26 @@ describe('model failures', () => {
     explain: async () => Promise.reject(new Error('403 gateway')),
   }
 
-  it('falls back to rules and says paused, recording no spend', async () => {
-    expect(await classifyTitles(db, broken, ['fix: a', 'Homepage gallery'])).toEqual({ labels: ['fix', 'other'], source: 'paused' })
+  it('falls back to rules and says paused, and still records an estimated cost for each failed call', async () => {
+    expect(await classifyTitles(db, broken, ['fix: a', 'Homepage gallery'])).toEqual({ labels: ['fix', null], source: 'paused' })
+    const afterClassify = await spentMicroUsd(db)
+    expect(afterClassify).toBeGreaterThan(0)
     expect(await explainChange(db, broken, 'https://d33wubrfki0l68.cloudfront.net/6b16aacea148d3eba6810bdc/screenshot_2026-12-07-12-47-16-0000_udq7ar2kkc9jy3ot3u6ypjl3p.webp', 'https://d33wubrfki0l68.cloudfront.net/6b16aae9c4417cdf17833100/screenshot_2026-12-07-12-47-43-0000_lmj7ichy1guctewsm017k6jfx.webp')).toEqual({ line: null, source: 'paused' })
-    expect(await spentMicroUsd(db)).toBe(0)
+    expect(await spentMicroUsd(db)).toBeGreaterThan(afterClassify)
+  })
+
+  it('keeps the labels that came back, leaves the rest null and uncached, and asks again for only those', async () => {
+    const asked: string[][] = []
+    const partial: AiClient = {
+      async classify(titles) {
+        asked.push(titles)
+        return { labels: titles.map((t) => (t.startsWith('Homepage') ? ('feature' as const) : null)), usage: { inputTokens: 500, outputTokens: 20 } }
+      },
+      explain: async () => Promise.reject(new Error('unused')),
+    }
+    expect(await classifyTitles(db, partial, ['Homepage gallery', 'Mystery tweak'])).toEqual({ labels: ['feature', null], source: 'ai' })
+    await classifyTitles(db, partial, ['Homepage gallery', 'Mystery tweak'])
+    expect(asked).toEqual([['Homepage gallery', 'Mystery tweak'], ['Mystery tweak']])
   })
 })
 
@@ -172,10 +195,8 @@ describe('share', () => {
   it('round-trips a record and counts views', async () => {
     const id = await createShare(db, payload)
     expect(id).toMatch(/^[A-Za-z0-9]{10}$/)
-    expect(await readShare(db, id)).toEqual(payload)
-    await readShare(db, id)
-    const { rows } = await db.query<{ views: number }>('SELECT views FROM shares WHERE id = $1', [id])
-    expect(rows[0].views).toBe(2)
+    expect(await readShare(db, id)).toEqual({ ...payload, views: 1, keptSince: expect.any(String) })
+    expect((await readShare(db, id))?.views).toBe(2)
   })
 
   it('keeps only AI sentences Annales wrote for that exact pair', async () => {
