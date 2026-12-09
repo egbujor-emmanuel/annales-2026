@@ -14,6 +14,8 @@ interface RedesignsProps {
   state: RedesignState
   offsetMinutes: number
   onLines?: (lines: Record<string, string | null>) => void
+  /** Whether the year's first and latest versions (the ending's pair) differ: undefined while checking, null if unknown or another site. */
+  endsChanged?: boolean | null
 }
 
 function Permalink({ coat, label, name }: { coat: Coat; label: string; name: string }) {
@@ -30,7 +32,21 @@ function Permalink({ coat, label, name }: { coat: Coat; label: string; name: str
 
 type Line = { status: 'loading' } | { status: 'done'; res: ExplainResponse } | { status: 'failed' }
 
-function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { before: Coat; after: Coat; rank: number; offsetMinutes: number; siteName: string; onLine: (id: string, line: string | null) => void }) {
+function Moment({
+  before,
+  after,
+  rank,
+  offsetMinutes,
+  siteName,
+  onLine,
+}: {
+  before: Coat
+  after: Coat
+  rank: number
+  offsetMinutes: number
+  siteName: string
+  onLine: (id: string, line: string | null) => void
+}) {
   const [line, setLine] = useState<Line>({ status: 'loading' })
   useEffect(() => {
     let live = true
@@ -62,7 +78,8 @@ function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { befo
         </div>
         <figcaption className="measure mt-4 text-cap text-cinis">
           <span className="block">
-            Before, {was}.<Permalink coat={before} label="Open it" name={`Open the version before, ${was}`} /> After, {when}.<Permalink coat={after} label="Open it" name={`Open the version after, ${when}`} />
+            Before, {was}.<Permalink coat={before} label="Open it." name={`Open the version before, ${was}`} /> After, {when}.
+            <Permalink coat={after} label="Open it." name={`Open the version after, ${when}`} />
           </span>
           <span className="block">Drag the line, or focus the red handle and use the arrow keys.</span>
         </figcaption>
@@ -89,7 +106,10 @@ function Moment({ before, after, rank, offsetMinutes, siteName, onLine }: { befo
 }
 
 /** The biggest visual changes, found deterministically in the browser; the model only describes them. */
-export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: RedesignsProps) {
+export function Redesigns({ siteName, coats, state, offsetMinutes, onLines, endsChanged = null }: RedesignsProps) {
+  const none = state.status === 'done' && state.redesigns.length === 0 && state.compared >= 2
+  // No single deploy crossed the line, but the first and latest versions are far apart: it changed a little at a time.
+  const gradual = none && endsChanged === true
   const [lines, setLines] = useState<Record<string, string | null>>({})
   const onLine = useState(() => (id: string, line: string | null) => setLines((prev) => ({ ...prev, [id]: line })))[0]
   useEffect(() => onLines?.(lines), [lines, onLines])
@@ -101,9 +121,13 @@ export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: Re
       title={
         state.status === 'done' && state.redesigns.length > 0
           ? `${siteName} changed its look ${state.redesigns.length === 1 ? 'once' : `${state.redesigns.length} times`}.`
-          : state.status === 'done'
-            ? `${siteName} kept its look.`
-            : `Looking for the days ${siteName} changed.`
+          : none && endsChanged === undefined
+            ? `Looking for the days ${siteName} changed.`
+            : gradual
+              ? `${siteName} changed a little at a time.`
+              : state.status === 'done'
+                ? `${siteName} kept its look.`
+                : `Looking for the days ${siteName} changed.`
       }
     >
       {state.status === 'reading' && (
@@ -111,11 +135,16 @@ export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: Re
           Comparing screenshots in your browser: {state.done} of {state.total}.
         </p>
       )}
-      {state.status === 'unsupported' && <p className="mt-4 text-cinis">This browser can’t compare screenshots. Try a current Chrome, Edge, Firefox or Safari.</p>}
+      {state.status === 'unsupported' && (
+        <p className="mt-4 text-cinis">This browser can’t compare screenshots. Try a current Chrome, Edge, Firefox or Safari.</p>
+      )}
       {state.status === 'failed' && <p className="mt-4 text-cinis">The screenshot comparison stopped before it finished. Reload the page to run it again.</p>}
-      {state.status === 'done' && state.redesigns.length === 0 && state.compared >= 2 && (
+      {none && endsChanged !== undefined && (
         <p className="mt-4 measure text-cinis">
-          {siteName} kept its look all year: no two consecutive versions differ enough to count as a redesign ({plural(state.compared, 'screenshot')} compared
+          {gradual
+            ? `No single deploy changed ${siteName} enough to count as a redesign, but its first and latest versions look clearly different: they’re side by side at the end`
+            : `${siteName} kept its look: no two consecutive versions differ enough to count as a redesign`}{' '}
+          ({plural(state.compared, 'screenshot')} compared
           {state.unreadable > 0 ? `, ${state.unreadable} couldn’t be read` : ''}).
         </p>
       )}
@@ -134,7 +163,9 @@ export function Redesigns({ siteName, coats, state, offsetMinutes, onLines }: Re
             {state.redesigns.map((r, i) => {
               const before = byId.get(r.beforeId)
               const after = byId.get(r.afterId)
-              return before && after ? <Moment key={r.afterId} before={before} after={after} rank={i} offsetMinutes={offsetMinutes} siteName={siteName} onLine={onLine} /> : null
+              return before && after ? (
+                <Moment key={r.afterId} before={before} after={after} rank={i} offsetMinutes={offsetMinutes} siteName={siteName} onLine={onLine} />
+              ) : null
             })}
           </ol>
         </>

@@ -1,3 +1,4 @@
+import type { ReferenceComparison } from './window'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -65,14 +66,29 @@ export function cohortLine(
 }
 
 /** The cohort act's "for scale" line: the visitor's production deploys against the public reference sites. */
-export function referenceLine(
-  production: number,
-  r: { below: number; n: number; quietest: { site: string; count: number }; busiest: { site: string; count: number } },
-): string {
-  const made = `you made ${plural(production, 'production deploy')} this year`
-  const range = `between ${r.quietest.count.toLocaleString('en-GB')} (${r.quietest.site}) and ${r.busiest.count.toLocaleString('en-GB')} (${r.busiest.site})`
-  const sites = `${r.n} public open-source sites on the start page`
-  if (r.below === 0) return `For scale: ${made}. None of the ${sites} made fewer; they made ${range}.`
-  if (r.below === r.n) return `For scale: ${made}, more than all ${sites}. They made ${range}.`
-  return `For scale: ${made}, more than ${r.below} of the ${sites}. They made ${range}.`
+/** The visitor's production deploys beside the public reference sites', counted over the same days. */
+export function referenceLine(c: ReferenceComparison): string | null {
+  if (c.sites.length === 0) return null
+  const day = (iso: string): string => dayMonth(`${iso}T12:00:00Z`, 0)
+  const quietest = c.sites[0]
+  const busiest = c.sites[c.sites.length - 1]
+  const n = c.sites.length
+  const below = c.sites.filter((s) => s.count < c.mine).length
+  const made = `For scale: from ${day(c.from)} to ${day(c.to)} you made ${plural(c.mine, 'production deploy')}`
+  const sites = `${n} public open-source ${n === 1 ? 'site' : 'sites'} on the start page`
+  const range =
+    n === 1
+      ? `it made ${quietest.count.toLocaleString('en-GB')}`
+      : `they made between ${quietest.count.toLocaleString('en-GB')} (${quietest.site}) and ${busiest.count.toLocaleString('en-GB')} (${busiest.site})`
+  const standing =
+    below === 0
+      ? `${made}. Over the same days, none of the ${sites} made fewer; ${range}.`
+      : below === n
+        ? `${made}, more than all ${sites} over the same days. ${range.charAt(0).toUpperCase()}${range.slice(1)}.`
+        : `${made}, more than ${below} of the ${sites} over the same days. ${range.charAt(0).toUpperCase()}${range.slice(1)}.`
+  const leftOut =
+    c.leftOut === 0
+      ? ''
+      : ` ${c.leftOut === 1 ? 'One more site is' : `${c.leftOut} more sites are`} left out because Netlify’s public record of ${c.leftOut === 1 ? 'it' : 'them'} starts later.`
+  return standing + leftOut
 }

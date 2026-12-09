@@ -19,7 +19,9 @@ describe('chronicle', () => {
     )
     expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: 'x', state: 'error', context: 'production' }, 0)).toBe('On 14 March “x” failed to build.')
     expect(entryFor({ createdAt: '2026-03-14T10:00:00Z', title: '  ', state: 'error', context: 'production' }, 0)).toBe('On 14 March a build failed.')
-    expect(entryFor({ createdAt: '2026-12-09T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0, 'we')).toBe('On 9 December we previewed a new version.')
+    expect(entryFor({ createdAt: '2026-12-09T10:00:00Z', title: null, state: 'ready', context: 'deploy-preview' }, 0, 'we')).toBe(
+      'On 9 December we previewed a new version.',
+    )
   })
 
   it('caps long titles and pluralises', () => {
@@ -38,14 +40,27 @@ describe('chronicle', () => {
 })
 
 describe('referenceLine', () => {
-  const r = { n: 12, quietest: { site: 'pinia.vuejs.org', count: 23 }, busiest: { site: 'prometheus.io', count: 2566 } }
-  it('never says "more than 0"', () => {
-    expect(referenceLine(1, { ...r, below: 0 })).toBe(
-      'For scale: you made 1 production deploy this year. None of the 12 public open-source sites on the start page made fewer; they made between 23 (pinia.vuejs.org) and 2,566 (prometheus.io).',
+  const sites = [
+    { site: 'babeljs.io', count: 9 },
+    { site: 'vite.dev', count: 60 },
+    { site: 'prometheus.io', count: 900 },
+  ]
+  const c = { from: '2026-09-10', to: '2026-12-08', sites, leftOut: 0 }
+  it('names the span both sides are counted over, and never says "more than 0"', () => {
+    expect(referenceLine({ ...c, mine: 1 })).toBe(
+      'For scale: from 10 September to 8 December you made 1 production deploy. Over the same days, none of the 3 public open-source sites on the start page made fewer; they made between 9 (babeljs.io) and 900 (prometheus.io).',
     )
   })
   it('names the share in the middle and "all" at the top', () => {
-    expect(referenceLine(300, { ...r, below: 7 })).toMatch(/^For scale: you made 300 production deploys this year, more than 7 of the 12 public/)
-    expect(referenceLine(3000, { ...r, below: 12 })).toMatch(/more than all 12 public open-source sites on the start page\./)
+    expect(referenceLine({ ...c, mine: 61 })).toMatch(
+      /you made 61 production deploys, more than 2 of the 3 public open-source sites on the start page over the same days\. They made/,
+    )
+    expect(referenceLine({ ...c, mine: 5000 })).toMatch(/more than all 3 public open-source sites on the start page over the same days\./)
+  })
+  it('says why sites are left out', () => {
+    expect(referenceLine({ ...c, mine: 1, leftOut: 1 })).toMatch(/One more site is left out because Netlify’s public record of it starts later\.$/)
+  })
+  it('says nothing without sites to compare with', () => {
+    expect(referenceLine({ ...c, mine: 1, sites: [] })).toBeNull()
   })
 })

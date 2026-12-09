@@ -6,6 +6,7 @@
 //
 // Writes public/data/public-year.json and public/reel/<site>.webp.
 import { mkdir, writeFile } from 'node:fs/promises'
+import { countsFrom, yearDeploys } from './public-counts.mjs'
 
 const headline = (title) => {
   const first = (title ?? '').split('\n')[0].trim()
@@ -16,8 +17,9 @@ import sharp from 'sharp'
 
 const YEAR = 2026
 const API = 'https://api.netlify.com/api/v1'
-// Month (1-12) -> public site, in date order. Netlify's public history for most sites starts in
-// spring, so each month was checked to hold real deploys for its site. Chosen for visual range.
+// Month (1-12) -> public site, in date order. Netlify deletes deploys after each site's retention period,
+// so these sites' 2026 records start between April and October; each month was checked to hold real deploys for
+// its site. Chosen for visual range.
 const LINEUP = [
   [4, 'kubernetes.io'],
   [4, 'prometheus.io'],
@@ -37,27 +39,11 @@ const LINEUP = [
   [12, 'helm.sh'],
 ]
 const MAX_FRAMES = 12
-const PAGE_SIZE = 100
-const MAX_PAGES = 30
 const VIEWPORT = { width: 1440, height: 900 }
 const SETTLE_MS = 2500
 const FRAME = { width: 960, height: 600 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
-async function yearDeploys(site) {
-  const out = []
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const r = await fetch(`${API}/sites/${site}/deploys?per_page=${PAGE_SIZE}&production=true&page=${page}`)
-    if (!r.ok) throw new Error(`${site}: HTTP ${r.status}`)
-    const batch = await r.json()
-    if (!Array.isArray(batch) || batch.length === 0) break
-    out.push(...batch)
-    if (batch.at(-1).created_at < `${YEAR}-01-01`) break
-    await sleep(250)
-  }
-  return out.filter((d) => d.state === 'ready' && d.created_at.startsWith(String(YEAR)))
-}
 
 function pickForMonth(deploys, month) {
   const key = `${YEAR}-${String(month).padStart(2, '0')}`
@@ -94,7 +80,7 @@ const frames = []
 try {
   for (const [month, site] of LINEUP) {
     if (frames.length >= MAX_FRAMES) break
-    const deploys = await yearDeploys(site)
+    const deploys = await yearDeploys(site, YEAR)
     const pick = pickForMonth(deploys, month)
     if (pick && bareHost(pick.url) !== bareHost(`https://${site}`)) {
       console.error(`skip ${site}: Netlify resolves it to ${pick.url}`)
@@ -122,7 +108,7 @@ try {
       branch: pick.branch ?? null,
       commitUrl: pick.commit_url ?? null,
       permalink,
-      productionDeploys: deploys.length,
+      ...countsFrom(deploys),
       image,
     })
     console.log(`${site}: ${deploys.length} production deploys in ${YEAR}; frame ${pick.created_at}`)

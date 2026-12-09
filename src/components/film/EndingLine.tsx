@@ -8,13 +8,30 @@ type Line = { status: 'loading' } | { status: 'done'; line: string | null } | { 
 interface EndingLineProps {
   before: string
   after: string
+  /** The pixel verdict on this pair: undefined while comparing, null when it couldn't be compared. */
+  changed: boolean | null | undefined
 }
 
 /**
- * One sentence from AI Gateway's vision model on how the site changed between its first and latest photographed
- * version. Same endpoint, cache and spend ledger as the redesign sentences; when AI is paused the act says so.
+ * One sentence on how the site changed between its first and latest photographed version. The pixel comparison
+ * decides whether it changed; only then is AI Gateway's vision model asked to describe the change. When the two
+ * look alike the act says so in plain words and nothing is spent.
  */
-export function EndingLine({ before, after }: EndingLineProps) {
+export function EndingLine({ before, after, changed }: EndingLineProps) {
+  if (changed === undefined) {
+    return (
+      <p className="entry mt-8 text-cinis" role="status">
+        Comparing the two versions…
+      </p>
+    )
+  }
+  if (changed === false) {
+    return <p className="entry mt-8 !max-w-[46ch]">Side by side the layout is the same: no change between them was big enough to count as a redesign.</p>
+  }
+  return <Described before={before} after={after} />
+}
+
+function Described({ before, after }: { before: string; after: string }) {
   const [line, setLine] = useState<Line>({ status: 'loading' })
   useEffect(() => {
     let live = true

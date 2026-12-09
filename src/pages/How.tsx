@@ -24,6 +24,11 @@ export default function How() {
             only reads. It never changes anything in your account.
           </p>
           <p>Annales’s own functions never receive the token. They refuse any request that carries one, and that rule has its own tests.</p>
+          <p>
+            Netlify deletes old deploys after each site’s retention period (90 days on the Free plan today; each site reports its own), keeping the published
+            deploy and the latest one on each branch. So the film covers the part of the year Netlify still keeps, and says where that starts. The comparison
+            with the public sites on the start page counts both sides over the same days.
+          </p>
 
           <h2 id="redesigns" className="pt-6 text-body font-semibold">
             Finding the redesigns

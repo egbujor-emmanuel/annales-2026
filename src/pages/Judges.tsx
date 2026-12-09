@@ -43,7 +43,10 @@ export default function Judges() {
         </ol>
         <h2 className="mt-16 text-body font-semibold">What’s real</h2>
         <ul className="measure mt-4 list-disc space-y-2 pl-5">
-          <li>Every number comes from your Netlify account, computed in your browser. Unknown values show as a dash, never a guess.</li>
+          <li>
+            Every number about your year is computed in your browser from your Netlify account. The cohort standing is counted in Netlify Database, and the
+            comparison with the public sites uses their public deploy record. Unknown values show as a dash, never a guess.
+          </li>
           <li>Redesigns are found by a deterministic pixel comparison. The AI only writes the sentence, and every AI sentence is marked.</li>
           <li>Percentiles appear only once 20 builders have joined; until then you see how many builders are ahead of you and behind.</li>
           <li>

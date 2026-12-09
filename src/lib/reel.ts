@@ -12,8 +12,12 @@ export interface PublicFrame {
   branch: string | null
   commitUrl: string | null
   permalink: string
-  /** Ready production deploys this site made in the year, counted from Netlify's public history. */
+  /** Ready production deploys of this site in the year that Netlify's public record still holds. */
   productionDeploys: number
+  /** The first day (UTC) of the year that record holds; older deploys were deleted under the site's retention period. */
+  since?: string | null
+  /** Ready production deploys per UTC day, for comparing like with like. */
+  days?: Partial<Record<string, number>>
   image: string
 }
 
@@ -66,7 +70,10 @@ export function ownFramesFrom(siteYears: readonly { site: Site; deploys: readonl
 
 /** The line that says what shipped: for a GitHub merge commit, the pull request's own title on a later line. */
 export function commitHeadline(title: string | null): string | null {
-  const lines = (title ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const lines = (title ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
   if (lines.length === 0) return null
   if (/^Merge pull request #\d+/.test(lines[0]) && lines[1]) return lines[1]
   return lines[0]

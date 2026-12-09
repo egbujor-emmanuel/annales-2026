@@ -7,7 +7,7 @@ Personal fields (name, email, socials) are filled in by hand on the form and are
 | Field | Answer |
 |---|---|
 | App name | Annales |
-| One-line description (shown on the showcase) | Netlify kept every version of everything you shipped this year. Annales plays it back. |
+| One-line description (shown on the showcase) | Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them. |
 | Theme | Year in review |
 | Primitive | Netlify Database (AI Gateway is also used; see below) |
 | Live site URL | https://annales-app.netlify.app |

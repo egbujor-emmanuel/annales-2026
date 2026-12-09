@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { accountDigest, callApi, failureText } from '../../lib/apiClient'
 import { cohortLine, referenceLine } from '../../lib/chronicle'
-import { publicStanding, type PublicStanding } from '../../lib/cohort'
+import { compareWithReference, type ReferenceComparison, type ReferenceSite } from '../../lib/window'
 import { cohortResponse, type CohortMetric, type CohortResponse, type CohortSubmission } from '../../lib/contract'
 import { Link } from '../../router'
 import { Chapter } from './Chapter'
@@ -22,34 +22,40 @@ interface CohortProps {
   entry: Entry
   /** Why joining isn't possible yet, or null when the counts are final. */
   waiting: string | null
+  /** The visitor's ready production deploys (ISO times), for the like-with-like reference line. */
+  productionDates: readonly string[]
+  /** First day of the visitor's record (see lib/window). */
+  recordFrom: string
 }
 
-/** The reference sites' real production counts, from the same baked file the start page plays. */
-function usePublicStanding(production: number): PublicStanding | null {
-  const [sites, setSites] = useState<{ site: string; productionDeploys: number }[]>([])
+/** The reference sites' per-day production counts, from the same baked file the start page plays. */
+function useReference(productionDates: readonly string[], recordFrom: string): ReferenceComparison | null {
+  const [data, setData] = useState<{ refs: ReferenceSite[]; readOn: string } | null>(null)
   useEffect(() => {
     let live = true
     fetch('/data/public-year.json')
-      .then((r) => (r.ok ? (r.json() as Promise<{ frames?: { site?: unknown; productionDeploys?: unknown }[] }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ readAt?: unknown; frames?: { site?: unknown; since?: unknown; days?: unknown }[] }>) : null))
       .then((d) => {
-        if (!live || !d || !Array.isArray(d.frames)) return
-        setSites(
-          d.frames.flatMap((f) =>
-            typeof f.site === 'string' && typeof f.productionDeploys === 'number' ? [{ site: f.site, productionDeploys: f.productionDeploys }] : [],
-          ),
+        if (!live || !d || !Array.isArray(d.frames) || typeof d.readAt !== 'string') return
+        const refs = d.frames.flatMap((f) =>
+          typeof f.site === 'string' && typeof f.since === 'string' && f.days && typeof f.days === 'object'
+            ? [{ site: f.site, since: f.since, days: f.days as Record<string, number> }]
+            : [],
         )
+        setData({ refs, readOn: d.readAt.slice(0, 10) })
       })
       .catch(() => undefined) // The reference line is optional; without the file the act simply doesn't show it.
     return () => {
       live = false
     }
   }, [])
-  return publicStanding(production, sites)
+  return useMemo(() => (data ? compareWithReference(productionDates, recordFrom, data.refs, data.readOn) : null), [data, productionDates, recordFrom])
 }
 
-export function Cohort({ accountIds, entry, waiting }: CohortProps) {
+export function Cohort({ accountIds, entry, waiting, productionDates, recordFrom }: CohortProps) {
   const [phase, setPhase] = useState<Phase>({ status: 'idle' })
-  const reference = usePublicStanding(entry.production)
+  const reference = useReference(productionDates, recordFrom)
+  const referenceText = reference ? referenceLine(reference) : null
 
   const join = async (): Promise<void> => {
     if (waiting) return
@@ -68,7 +74,7 @@ export function Cohort({ accountIds, entry, waiting }: CohortProps) {
 
   return (
     <Chapter id="among-everyone" title="Where your year sits among other builders.">
-      {reference && <p className="entry mt-6 !max-w-[52ch]">{referenceLine(entry.production, reference)}</p>}
+      {referenceText && <p className="entry mt-6 !max-w-[52ch]">{referenceText}</p>}
       {phase.status !== 'done' && (
         <>
           <p className="measure mt-4 text-cinis">

@@ -11,7 +11,7 @@ import { Redesigns } from '../components/film/Redesigns'
 import { Shipped } from '../components/film/Shipped'
 import { Team } from '../components/film/Team'
 import { Tunnel } from '../components/film/Tunnel'
-import { useRedesigns } from '../hooks/useRedesigns'
+import { changeVerdict, useRedesigns } from '../hooks/useRedesigns'
 import { useYear, type YearState } from '../hooks/useYear'
 import { cleanTitle, dayMonth, monthName, plural } from '../lib/chronicle'
 import { screenshotUrl, type SharePayload } from '../lib/contract'
@@ -23,6 +23,7 @@ import type { Member } from '../lib/types'
 import { summarizeYear } from '../lib/year'
 import { ScrollTrigger, useReducedMotion, useSmoothScroll } from '../motion'
 import { Link } from '../router'
+import { recordWindow } from '../lib/window'
 import { SignInButton } from './Home'
 
 const YEAR = new Date().getFullYear()
@@ -199,6 +200,10 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     const own = id ? allCoats.filter((c) => c.siteId === id) : []
     return own.length > 1 ? { siteId: id as string, first: own[0], last: own[own.length - 1] } : null
   }, [allCoats, main])
+  // The pixels decide whether the ending's two versions differ; the redesign act and the ending both read this one
+  // verdict, so they can't disagree, and the model is only asked to describe a change the pixels confirmed.
+  const endingPair = useMemo(() => (ending ? [ending.first, ending.last] : []), [ending])
+  const endsChanged = changeVerdict(useRedesigns(endingPair, 1))
   // Sites, the reel and the calendar's close-up arrive while the film plays and change the page's height, so every
   // scroll trigger below them is re-measured once things settle.
   useEffect(() => {
@@ -275,10 +280,13 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     return (
       <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-16 sm:px-8">
         <h1 className="t-year">{YEAR}</h1>
-        <p className="entry mt-8">Your sites had no deploys in {YEAR} yet.</p>
+        <p className="entry mt-8">
+          {load.sitesTotal === 0 ? 'There are no sites on this Netlify account yet.' : `Your sites have no ${YEAR} deploys on record.`}
+        </p>
         <p className="measure mt-4 text-cinis">
-          Annales looked at {plural(load.sitesTotal, 'site')} on your account and found no deploy made this year. Ship something and come back: every deploy
-          becomes a frame in the film.
+          {load.sitesTotal === 0
+            ? 'Ship a site and come back: every deploy becomes a frame in the film.'
+            : `Annales looked at ${plural(load.sitesTotal, 'site')} and found no deploy from this year that Netlify still keeps (it deletes old deploys after each site’s retention period). Ship something and come back: every deploy becomes a frame in the film.`}
         </p>
         <p className="measure mt-4 text-cinis">
           Meanwhile, the{' '}
@@ -320,8 +328,19 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     ) : null
 
   const capped = load.sitesActive > load.sitesPlanned
+  // Netlify deletes deploys after each site's retention period, so the film says where its record starts.
+  const record = recordWindow(
+    siteYears.map((y) => y.site),
+    YEAR,
+    Date.now(),
+  )
+  const recordFromText = dayMonth(`${record.from}T12:00:00Z`, 0)
+  const recordNote = record.wholeYear
+    ? null
+    : `Netlify keeps deploys for ${record.days} days, so this record runs from ${recordFromText}; older deploys were deleted, apart from the latest one on each branch.`
   // Sites touched this year whose only deploys were cancelled, skipped or still building.
   const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - load.sitesFailed - siteYears.length)
+  const productionDates = allDeploys.filter((d) => d.context === 'production' && d.state === 'ready').map((d) => d.created_at)
   const opening =
     siteYears.length > 1
       ? `You deployed ${plural(summary.total, 'time')} across ${plural(siteYears.length, 'site')}. ${siteYears[0].site.name} got the most.`
@@ -405,6 +424,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             {YEAR}
           </h1>
           <p className="entry">{opening}</p>
+          {recordNote && <p className="act-sub !max-w-[52ch]">{recordNote}</p>}
         </Tunnel>
       ) : (
         <section className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-8">
@@ -412,6 +432,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             {YEAR}
           </h1>
           <p className="entry mt-8 !max-w-[40ch]">{opening}</p>
+          {recordNote && <p className="act-sub !max-w-[52ch]">{recordNote}</p>}
         </section>
       )}
       {tunnelFrames.length === 0 && <div className="mx-auto max-w-[1280px] px-4 pt-10 sm:px-8">{readStatus}</div>}
@@ -420,7 +441,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         <section aria-labelledby="first-frame" className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-8 px-4 py-24 sm:px-8 md:grid-cols-12 md:py-32">
           <div className="md:col-span-4">
             <h2 id="first-frame" className="act-line">
-              It started on {dayMonth(opener.created_at, OFFSET)}.
+              {record.wholeYear ? 'It started on' : 'The oldest deploy Netlify still keeps is from'} {dayMonth(opener.created_at, OFFSET)}.
             </h2>
             <p className="act-sub">
               {siteName(opener.site_id)}
@@ -492,6 +513,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             {runLine && <p>{runLine}</p>}
             {busiestLine && <p>{busiestLine}</p>}
             {summary.nightDeploys > 0 && <p>{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
+            {!record.wholeYear && <p>Days before {recordFromText} look empty because Netlify no longer keeps those deploys, not because nothing shipped.</p>}
           </div>
         </div>
         <div className={closeUp ? 'mt-12 lg:col-span-7 lg:mt-2' : 'mt-12'}>
@@ -499,7 +521,14 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         </div>
       </section>
 
-      <Redesigns siteName={main.site.name} coats={coats} state={redesigns} offsetMinutes={OFFSET} onLines={onLines} />
+      <Redesigns
+        siteName={main.site.name}
+        coats={coats}
+        state={redesigns}
+        offsetMinutes={OFFSET}
+        onLines={onLines}
+        endsChanged={ending?.siteId === main.site.id ? endsChanged : null}
+      />
       <Shipped deploys={allDeploys} summary={summary} complete={complete} />
       <HardOnes deploys={allDeploys} summary={summary} sites={sites} offsetMinutes={OFFSET} recovery={recovery} />
       <Team deploys={allDeploys} members={members} membersFailed={membersFailed} accounts={load.accounts} />
@@ -517,6 +546,8 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
           redesigns: redesigns.status === 'done' ? redesigns.redesigns.length : 0,
         }}
         waiting={cohortWaiting}
+        productionDates={productionDates}
+        recordFrom={record.from}
       />
 
       {ending && (
@@ -524,8 +555,12 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
           <h2 id="ending-h" className="act-line">
             And here’s where <SiteName name={siteName(ending.siteId)} /> ended up, on {dayMonth(ending.last.createdAt, OFFSET)}.
           </h2>
-          <p className="act-sub">Its first and its latest version Netlify photographed this year, side by side.</p>
-          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} />
+          <p className="act-sub">
+            {record.wholeYear
+              ? 'Its first and its latest version Netlify photographed this year, side by side.'
+              : 'The oldest and the latest version Netlify still keeps, side by side.'}
+          </p>
+          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} changed={endsChanged} />
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>

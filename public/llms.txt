@@ -1,6 +1,6 @@
 # Annales
 
-> Netlify kept every version of everything you shipped this year. Annales plays it back: a year in review built from a builder's real Netlify deploy history.
+> Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them. A year in review built from a builder's real Netlify deploy history, as far back as Netlify still keeps it.
 
 Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays in the browser), reads their teams, sites and this year's deploys from api.netlify.com, and turns them into a scroll-driven film.
 

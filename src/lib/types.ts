@@ -41,6 +41,8 @@ export interface Site {
   created_at: string
   account_slug: string | null
   account_name: string | null
+  /** Days Netlify keeps this site's deploys before deleting them (the published and latest-per-branch deploys stay). */
+  deploy_retention_in_days?: number | null
 }
 
 export interface Account {

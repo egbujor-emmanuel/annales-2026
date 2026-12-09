@@ -10,6 +10,16 @@ export type RedesignState =
   | { status: 'unsupported' }
   | { status: 'failed' }
 
+/**
+ * Whether two compared screenshots differ enough to count as a redesign: undefined while comparing, null when it
+ * can't be known (no worker, or a screenshot didn't load).
+ */
+export function changeVerdict(state: RedesignState): boolean | null | undefined {
+  if (state.status === 'idle' || state.status === 'reading') return undefined
+  if (state.status !== 'done' || state.compared < 2) return null
+  return state.redesigns.length > 0
+}
+
 /** Compares consecutive screenshots in a Web Worker (0 credits, nothing leaves the browser but CDN fetches). */
 export function useRedesigns(coats: readonly Coat[], top = 3): RedesignState {
   const key = coats.map((c) => c.id).join(',')

@@ -1,8 +1,8 @@
 # Annales
 
-**Netlify kept every version of everything you shipped this year. Annales plays it back.**
+**Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.**
 
-[Live app](https://annales-app.netlify.app) · [Judges, start here](https://annales-app.netlify.app/judges) · [How it works](https://annales-app.netlify.app/how) · [Threat model](THREAT_MODEL.md)
+[Live app](https://annales-app.netlify.app), [Judges, start here](https://annales-app.netlify.app/judges), [How it works](https://annales-app.netlify.app/how), [Threat model](THREAT_MODEL.md)
 
 ## How to test (2 minutes, no setup)
 

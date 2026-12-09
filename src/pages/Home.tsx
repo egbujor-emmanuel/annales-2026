@@ -42,7 +42,9 @@ function publicSlide(f: PublicFrame): YearSlide {
     alt: `${f.site} as it was deployed on ${when}, after “${title}”.`,
     kicker: `${when}, ${f.site}`,
     title,
-    caption: `One of ${plural(f.productionDeploys, 'production deploy')} ${f.site} shipped this year.`,
+    caption: f.since
+      ? `One of ${plural(f.productionDeploys, 'production deploy')} Netlify still keeps for ${f.site} this year, from ${dayMonth(`${f.since}T12:00:00Z`, 0)} on.`
+      : `One of ${plural(f.productionDeploys, 'production deploy')} Netlify still keeps for ${f.site} this year.`,
     href: f.permalink,
   }
 }
@@ -104,7 +106,7 @@ export function Home() {
 
         <section className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-5 px-4 pb-24 pt-6 sm:px-8 md:grid-cols-12 md:gap-y-6 md:pt-10">
           <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.01em] text-balance md:col-span-6 md:text-h2">
-            Netlify kept every version of everything you shipped this year. Annales plays it back.
+            Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.
           </h1>
           <div className="flex flex-col md:col-span-5 md:col-start-8 md:block">
             {signedIn ? (
@@ -115,15 +117,15 @@ export function Home() {
                 </p>
                 <div className="order-1 md:order-none md:mt-6">
                   <Link href="/year" className="btn-primary">
-                    Play your whole year
+                    Play your year
                   </Link>
                 </div>
               </>
             ) : (
               <>
                 <p className="measure order-2 mt-6 opacity-85 md:order-none md:mt-0">
-                  Sign in and this reel becomes your own sites, deploy by deploy through {YEAR}. Annales finds the days they were redesigned, the builds that
-                  fought back, and where your year sits among other builders.
+                  Sign in and this reel becomes your own sites, deploy by deploy, as far back as Netlify keeps them. Annales finds the days they were
+                  redesigned, the builds that fought back, and where your year sits among other builders.
                 </p>
                 <div className="order-1 md:order-none md:mt-6">
                   <SignInButton />

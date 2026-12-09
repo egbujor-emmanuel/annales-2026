@@ -44,7 +44,16 @@ export default function Record({ id }: { id: string }) {
   const coats: Coat[] = useMemo(
     () =>
       load.status === 'ready'
-        ? load.data.frames.map((url, i) => ({ id: `${i}`, siteId: '', createdAt: `${load.data.year}-01-01T00:00:00Z`, title: null, state: 'ready', context: 'production', screenshot: url, permalink: null }))
+        ? load.data.frames.map((url, i) => ({
+            id: `${i}`,
+            siteId: '',
+            createdAt: `${load.data.year}-01-01T00:00:00Z`,
+            title: null,
+            state: 'ready',
+            context: 'production',
+            screenshot: url,
+            permalink: null,
+          }))
         : [],
     [load],
   )
@@ -63,9 +72,17 @@ export default function Record({ id }: { id: string }) {
     <div className="min-h-dvh">
       <Masthead />
       <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-12 sm:px-8">
-        {load.status === 'loading' && <p role="status" className="text-cinis">Opening the record…</p>}
+        {load.status === 'loading' && (
+          <p role="status" className="text-cinis">
+            Opening the record…
+          </p>
+        )}
         {load.status === 'missing' && <p className="entry">There’s no record at this address.</p>}
-        {load.status === 'failed' && <p className="entry" role="alert">The record didn’t load. Reload the page in a minute.</p>}
+        {load.status === 'failed' && (
+          <p className="entry" role="alert">
+            The record didn’t load. Reload the page in a minute.
+          </p>
+        )}
         {load.status === 'ready' && (
           <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-12">
             <div className="md:col-span-7">
@@ -90,8 +107,8 @@ export default function Record({ id }: { id: string }) {
                 <li className={load.data.failed > 0 ? 'text-sil' : ''}>{plural(load.data.failed, 'failed build')}</li>
               </ul>
               <p className="mt-6 text-cap text-cinis">
-                Kept in Netlify Database since {new Date(load.data.keptSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}; opened{' '}
-                {plural(load.data.views, 'time')}.
+                Kept in Netlify Database since {new Date(load.data.keptSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })};
+                loaded {plural(load.data.views, 'time')}.
               </p>
             </div>
             {load.data.redesigns.length > 0 && (
@@ -103,14 +120,25 @@ export default function Record({ id }: { id: string }) {
                   {load.data.redesigns.map((r) => (
                     <li key={r.after} className="grid grid-cols-1 gap-6 md:grid-cols-12">
                       <div className="grid grid-cols-2 gap-4 md:col-span-8">
-                        <div className="p-[10px]"><div className="board"><img src={r.before} alt="Before" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div></div>
-                        <div className="p-[10px]"><div className="board"><img src={r.after} alt="After" width={960} height={600} loading="lazy" crossOrigin="anonymous" /></div></div>
+                        <div className="p-[10px]">
+                          <div className="board">
+                            <img src={r.before} alt="Before" width={960} height={600} loading="lazy" crossOrigin="anonymous" />
+                          </div>
+                        </div>
+                        <div className="p-[10px]">
+                          <div className="board">
+                            <img src={r.after} alt="After" width={960} height={600} loading="lazy" crossOrigin="anonymous" />
+                          </div>
+                        </div>
                       </div>
                       <div className="md:col-span-4">
                         <p className="entry">On {dayMonth(r.dateIso, 0)} the site changed.</p>
                         {r.line && (
                           <p className="mt-3 measure">
-                            {r.line} <Link href="/how#ai" className="ai-mark link">Written by AI</Link>
+                            {r.line}{' '}
+                            <Link href="/how#ai" className="ai-mark link">
+                              Written by AI
+                            </Link>
                           </p>
                         )}
                       </div>
