@@ -21,7 +21,7 @@ const LABEL_TEXT: Record<TitleLabel, string> = {
   other: 'Other',
 }
 
-const SOURCE_TEXT: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket', cli: 'the CLI', api: 'the API', unknown: 'unrecorded' }
+const SOURCE_TEXT: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket', cli: 'the CLI', api: 'the API' }
 
 type Labels = { status: 'loading' } | { status: 'done'; counts: [TitleLabel, number][]; titled: number; ai: boolean }
 
@@ -38,7 +38,7 @@ function useLabels(deploys: readonly Deploy[]): Labels {
         const l = pre[i] ?? byTitle.get(t) ?? 'other'
         counts.set(l, (counts.get(l) ?? 0) + 1)
       })
-      if (live) setLabels({ status: 'done', counts: [...counts.entries()].sort((a, b) => b[1] - a[1]), titled: titles.length, ai })
+      if (live) setLabels({ status: 'done', counts: [...counts.entries()].sort((a, b) => Number(a[0] === 'other') - Number(b[0] === 'other') || b[1] - a[1]), titled: titles.length, ai })
     }
     if (unknown.length === 0) finish(new Map(), false)
     else
@@ -61,6 +61,8 @@ function hours(seconds: number): string {
 
 export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summary: YearSummary }) {
   const labels = useLabels(deploys)
+  // Deploys with no recorded source say nothing about how they were made, so they stay out of the line.
+  const known = summary.sources.filter((s) => s.source !== 'unknown')
   const max = labels.status === 'done' ? Math.max(1, ...labels.counts.map(([, n]) => n)) : 1
 
   return (
@@ -69,16 +71,18 @@ export function Shipped({ deploys, summary }: { deploys: readonly Deploy[]; summ
         <div className="space-y-8 md:col-span-5">
           {summary.busiestMonth && (
             <p className="entry">
-              {monthName(summary.busiestMonth.month)} was the busiest month, with {plural(summary.busiestMonth.count, 'deploy')}.
+              {summary.busiestMonth.count === summary.total
+                ? `All of them landed in ${monthName(summary.busiestMonth.month)}.`
+                : `${monthName(summary.busiestMonth.month)} was the busiest month, with ${plural(summary.busiestMonth.count, 'deploy')}.`}
             </p>
           )}
           {summary.buildSeconds !== null && summary.buildSeconds > 0 && <p className="measure">Netlify spent {hours(summary.buildSeconds)} building them.</p>}
           {summary.agentDeploys > 0 && (
             <p className="measure">Netlify Agent Runners made {plural(summary.agentDeploys, 'deploy')} of them for you.</p>
           )}
-          {summary.sources.length > 0 && (
+          {known.length > 0 && (
             <p className="text-cap text-cinis">
-              Triggered from {summary.sources.map((s) => `${SOURCE_TEXT[s.source] ?? s.source} (${s.count.toLocaleString('en-GB')})`).join(', ')}.
+              Triggered from {known.map((s) => `${SOURCE_TEXT[s.source] ?? s.source} (${s.count.toLocaleString('en-GB')})`).join(', ')}.
             </p>
           )}
         </div>

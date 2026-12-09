@@ -16,7 +16,7 @@ import { cleanTitle, dayMonth, monthName, plural } from '../lib/chronicle'
 import { screenshotUrl, type SharePayload } from '../lib/contract'
 import type { LoadState, SiteYear } from '../lib/loader'
 import { commitHeadline } from '../lib/reel'
-import { busiestDay, calendarYear, longestRun, recoveryAfter } from '../lib/story'
+import { bookendSite, busiestDay, calendarView, calendarYear, firstDeploy, longestRun, recoveryAfter } from '../lib/story'
 import { coatsFrom, sample, type Coat } from '../lib/timeline'
 import type { Member } from '../lib/types'
 import { summarizeYear } from '../lib/year'
@@ -36,6 +36,8 @@ const isoDay = (iso: string): string => {
   const [, m, d] = iso.split('-').map(Number)
   return `${d} ${monthName(m - 1)}`
 }
+/** Site names are hyphenated slugs; a heading must not break one across lines. */
+const SiteName = ({ name }: { name: string }) => <span className="whitespace-nowrap">{name}</span>
 const quoted = (title: string | null): string | null => {
   const t = cleanTitle(commitHeadline(title))
   return t ? `“${t}”` : null
@@ -122,9 +124,11 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
   const allCoats = useMemo(() => coatsFrom(allDeploys, { productionOnly: false }), [allDeploys])
   const tunnelFrames = useMemo(() => sample(allCoats, TUNNEL_FRAMES).map((c) => ({ id: c.id, src: c.screenshot })), [allCoats])
   const first = allCoats[0]
-  const last = allCoats.length > 1 ? allCoats[allCoats.length - 1] : undefined
+  // The story starts at the year's first deploy, even when Netlify didn't photograph that one.
+  const opener = useMemo(() => firstDeploy(allDeploys, YEAR), [allDeploys])
 
   const days = useMemo(() => calendarYear(allDeploys, YEAR, OFFSET), [allDeploys])
+  const closeUp = useMemo(() => calendarView(days).closeUp, [days])
   const run = useMemo(() => longestRun(allDeploys, YEAR, OFFSET), [allDeploys])
   const busiest = useMemo(() => busiestDay(allDeploys, YEAR, OFFSET), [allDeploys])
   const recovery = useMemo(() => recoveryAfter(allDeploys, summary.longestFailStreak), [allDeploys, summary])
@@ -147,6 +151,12 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
   const cohortWaiting = !complete
     ? 'Waiting for the rest of your sites, so the counts you send are final…'
     : redesigns.status === 'done' ? null : redesigns.status === 'unsupported' || redesigns.status === 'failed' ? 'The screenshot comparison didn’t finish, so there’s no redesign count to send.' : 'Waiting for the redesign count…'
+  // The ending compares one site with itself; the reel's site when it has two photographed versions.
+  const ending = useMemo(() => {
+    const id = bookendSite(allCoats, main?.site.id ?? null)
+    const own = id ? allCoats.filter((c) => c.siteId === id) : []
+    return own.length > 1 ? { siteId: id as string, first: own[0], last: own[own.length - 1] } : null
+  }, [allCoats, main])
   const siteSummary = useMemo(() => summarizeYear(main?.deploys ?? [], YEAR, OFFSET), [main])
 
   const share: SharePayload | null = useMemo(() => {
@@ -217,9 +227,15 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         : `You deployed ${plural(summary.total, 'time')} this year. ${siteYears[0].site.name} is the only site with finished builds Annales could read.`
 
   const reelLine =
-    coats.length > 1
-      ? `Then ${main.site.name} went through ${plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.`
-      : `${main.site.name} has one photographed version this year.`
+    coats.length > 1 ? (
+      <>
+        Then <SiteName name={main.site.name} /> went through {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
+      </>
+    ) : (
+      <>
+        <SiteName name={main.site.name} /> has one photographed version this year.
+      </>
+    )
   const reelSub = previewsIncluded
     ? 'Previews and drafts are included, because it had too few production deploys to fill the reel.'
     : coats.length < sourceCount
@@ -274,20 +290,23 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         </p>
       </section>
 
-      {first && (
+      {first && opener && (
         <section aria-labelledby="first-frame" className="mx-auto grid max-w-[1280px] grid-cols-1 gap-x-6 gap-y-8 px-4 py-24 sm:px-8 md:grid-cols-12 md:py-32">
           <div className="md:col-span-4">
             <h2 id="first-frame" className="act-line">
-              It started on {dayMonth(first.createdAt, OFFSET)}.
+              It started on {dayMonth(opener.created_at, OFFSET)}.
             </h2>
             <p className="act-sub">
-              {siteName(first.siteId)}
-              {quoted(first.title) ? `, ${quoted(first.title)}` : ''}. The first version Netlify photographed this year.
+              {siteName(opener.site_id)}
+              {quoted(opener.title) ? `, ${quoted(opener.title)}` : ''}.{' '}
+              {dayMonth(opener.created_at, OFFSET) === dayMonth(first.createdAt, OFFSET)
+                ? 'The first version Netlify photographed this year.'
+                : `Netlify’s first photograph of the year came on ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
             </p>
           </div>
           <figure className="md:col-span-8">
             <div className="frame">
-              <img src={first.screenshot} alt={`${siteName(first.siteId)} on ${dayMonth(first.createdAt, OFFSET)}, the first deploy of the year.`} crossOrigin="anonymous" loading="lazy" />
+              <img src={first.screenshot} alt={`${siteName(first.siteId)} on ${dayMonth(first.createdAt, OFFSET)}, the first version Netlify photographed this year.`} crossOrigin="anonymous" loading="lazy" />
             </div>
             {first.permalink && (
               <figcaption className="mt-3 text-cap">
@@ -324,16 +343,23 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         </section>
       )}
 
-      <section id="days" aria-labelledby="days-h" className="mx-auto max-w-[1280px] px-4 py-24 sm:px-8 md:py-32">
-        <h2 id="days-h" className="act-line">
-          You shipped on {plural(summary.activeDays, 'day')}.
-        </h2>
-        <div className="act-sub space-y-2">
-          {runLine && <p>{runLine}</p>}
-          {busiestLine && <p>{busiestLine}</p>}
-          {summary.nightDeploys > 0 && <p>{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
+      {/* A close-up month is narrow, so its words sit beside it; the full year needs the whole width. */}
+      <section
+        id="days"
+        aria-labelledby="days-h"
+        className={`mx-auto max-w-[1280px] px-4 py-24 sm:px-8 md:py-32${closeUp ? ' grid grid-cols-1 gap-x-6 lg:grid-cols-12' : ''}`}
+      >
+        <div className={closeUp ? 'lg:col-span-5' : undefined}>
+          <h2 id="days-h" className="act-line">
+            You shipped on {plural(summary.activeDays, 'day')}.
+          </h2>
+          <div className="act-sub space-y-2">
+            {runLine && <p>{runLine}</p>}
+            {busiestLine && <p>{busiestLine}</p>}
+            {summary.nightDeploys > 0 && <p>{plural(summary.nightDeploys, 'deploy')} went out between midnight and 5 a.m. your time.</p>}
+          </div>
         </div>
-        <div className="mt-12">
+        <div className={closeUp ? 'mt-12 lg:col-span-7 lg:mt-2' : 'mt-12'}>
           <Calendar days={days} run={run} busiestMonth={summary.busiestMonth?.month ?? null} />
         </div>
       </section>
@@ -358,14 +384,14 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
         waiting={cohortWaiting}
       />
 
-      {first && last && (
+      {ending && (
         <section id="ending" aria-labelledby="ending-h" className="mx-auto max-w-[1280px] px-4 py-24 sm:px-8 md:py-32">
           <h2 id="ending-h" className="act-line">
-            And here’s where it ended up, on {dayMonth(last.createdAt, OFFSET)}.
+            And here’s where <SiteName name={siteName(ending.siteId)} /> ended up, on {dayMonth(ending.last.createdAt, OFFSET)}.
           </h2>
-          <p className="act-sub">The first and the latest version Netlify photographed this year, side by side.</p>
+          <p className="act-sub">Its first and its latest version Netlify photographed this year, side by side.</p>
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {[first, last].map((c, i) => (
+            {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>
                 <div className="frame">
                   <img src={c.screenshot} alt={`${siteName(c.siteId)} on ${dayMonth(c.createdAt, OFFSET)}.`} crossOrigin="anonymous" loading="lazy" />
@@ -373,7 +399,7 @@ function Film({ load, members, complete, onSignOut }: { load: LoadState; members
                 <figcaption className="mt-3">
                   <span className="font-semibold">{i === 0 ? 'First' : 'Latest'}</span>
                   <span className="text-cinis">
-                    , {dayMonth(c.createdAt, OFFSET)}, {siteName(c.siteId)}
+                    , {dayMonth(c.createdAt, OFFSET)}
                     {quoted(c.title) ? `: ${quoted(c.title)}` : ''}
                   </span>
                 </figcaption>

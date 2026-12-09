@@ -35,7 +35,7 @@ Every Netlify deploy is immutable. It keeps its own address, its build record an
 1. **The opening.** Scroll flies you through a tunnel of your year's own deploy screenshots.
 2. **It started on…** The first version Netlify photographed this year, with its commit title.
 3. **The reel.** Your busiest site, version by version, in a 3D lens reel; each frame opens at its permanent address.
-4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles.
+4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles. A year that fits in a month or two is drawn close-up, with each day's deploy count.
 5. **The redesigns.** A Web Worker compares every pair of screenshots in your browser and stops on the biggest visual changes. A vision model describes each one in a sentence. Every version still opens at its own permanent address.
 6. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
 7. **The hard ones.** Failed builds grouped by cause, the longest losing streak, and the deploy that got it building again. Cancelled builds aren't counted as failures.

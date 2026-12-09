@@ -80,7 +80,7 @@ test.describe('the film', () => {
     await expect(page.getByRole('heading', { name: /^\d+ deploys?, \d+ of them to production\.$/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: /build failed this year|broke along the way/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Where your year sits among other builders.' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /^And here’s where it ended up/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^And here’s where .+ ended up, on \d{1,2} \w+\.$/ })).toBeVisible()
     await expect(page.getByRole('table', { name: 'Deploys by month' })).toBeAttached()
 
     const own = requests.filter((r) => new URL(r.url()).origin === 'http://localhost:8888')

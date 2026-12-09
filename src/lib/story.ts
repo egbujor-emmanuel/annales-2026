@@ -111,3 +111,34 @@ export function recoveryAfter(deploys: readonly Deploy[], streak: FailStreak | n
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0] ?? null
   )
 }
+
+export interface CalendarView {
+  months: number[]
+  /** True when the year fits in one or two adjacent months, so those are drawn large instead of eleven empty grids. */
+  closeUp: boolean
+}
+
+/** Which months the calendar draws. */
+export function calendarView(days: readonly DayCell[]): CalendarView {
+  const busy = [...new Set(days.filter((c) => c.deploys > 0).map((c) => c.month))].sort((a, b) => a - b)
+  if (busy.length > 0 && busy[busy.length - 1] - busy[0] <= 1) {
+    return { months: Array.from({ length: busy[busy.length - 1] - busy[0] + 1 }, (_, i) => busy[0] + i), closeUp: true }
+  }
+  return { months: Array.from({ length: 12 }, (_, m) => m), closeUp: false }
+}
+
+/** The year's first deploy, cancelled ones skipped: where the story starts, photographed or not. */
+export function firstDeploy(deploys: readonly Deploy[], year: number): Deploy | null {
+  return (
+    [...deploys].filter((d) => inYear(d, year) && !isCancelled(d)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0] ?? null
+  )
+}
+
+/** The site whose own first and latest photographed versions close the film: the preferred site if it has two, else the site with the most. */
+export function bookendSite(coats: readonly { siteId: string }[], preferredId: string | null): string | null {
+  const counts = new Map<string, number>()
+  for (const c of coats) counts.set(c.siteId, (counts.get(c.siteId) ?? 0) + 1)
+  if (preferredId && (counts.get(preferredId) ?? 0) >= 2) return preferredId
+  const [best] = [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  return best?.[0] ?? null
+}

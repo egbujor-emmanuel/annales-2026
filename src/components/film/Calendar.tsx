@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { monthName, plural } from "../../lib/chronicle";
-import type { DayCell, DayRun } from "../../lib/story";
+import { calendarView, type DayCell, type DayRun } from "../../lib/story";
 import { gsap, useGSAP, useReducedMotion } from "../../motion";
 
 interface CalendarProps {
@@ -24,6 +24,8 @@ export function levelsFor(
   return (n) => (n <= 0 ? 0 : n <= q1 ? 1 : n <= q2 ? 2 : n <= q3 ? 3 : 4);
 }
 
+const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
 const longDate = (iso: string): string => {
   const [, m, d] = iso.split("-").map(Number);
   return `${d} ${monthName(m - 1)}`;
@@ -46,6 +48,7 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
       Array.from({ length: 12 }, (_, m) => days.filter((d) => d.month === m)),
     [days],
   );
+  const view = useMemo(() => calendarView(days), [days]);
   const inRun = (date: string): boolean =>
     run !== null &&
     run.length > 1 &&
@@ -53,23 +56,34 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
     date <= run.endDate;
 
   // One moment: the year's busy days ink in, in date order, when the calendar comes into view.
+  // Deploys stream in site by site, so `days` changes while the film plays: before the moment
+  // starts it is rebuilt with the new days; once it has started it never runs again, and a
+  // later update reverts it, leaving every cell plainly visible rather than frozen mid-fade.
+  const played = useRef(false);
   useGSAP(
     () => {
-      if (reduced || !root.current) return;
+      if (reduced || played.current || !root.current) return;
       const busy = root.current.querySelectorAll<HTMLElement>(
-        '.cal-day[data-level]:not([data-level="0"])',
+        '.cal .cal-day[data-level]:not([data-level="0"])',
       );
       if (busy.length === 0) return;
-      gsap.from(busy, {
-        opacity: 0,
-        scale: 0.4,
-        duration: 0.35,
-        ease: "power2.out",
-        stagger: { amount: Math.min(1.4, busy.length * 0.03) },
-        scrollTrigger: { trigger: root.current, start: "top 75%", once: true },
-      });
+      gsap.fromTo(
+        busy,
+        { opacity: 0, scale: 0.4 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.35,
+          ease: "power2.out",
+          stagger: { amount: Math.min(0.9, busy.length * 0.03) },
+          onStart: () => {
+            played.current = true;
+          },
+          scrollTrigger: { trigger: root.current, start: "top 75%", once: true },
+        },
+      );
     },
-    { scope: root, dependencies: [days, reduced] },
+    { scope: root, dependencies: [days, reduced], revertOnUpdate: true },
   );
 
   const onOver = (e: React.PointerEvent<HTMLDivElement>): void => {
@@ -84,12 +98,13 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
   return (
     <div ref={root}>
       <div
-        className="cal"
+        className={`cal${view.closeUp ? " is-close" : ""}`}
         onPointerOver={onOver}
         onPointerLeave={() => setTip(null)}
         aria-hidden="true"
       >
-        {months.map((cells, m) => {
+        {view.months.map((m) => {
+          const cells = months[m];
           const lead = cells[0]?.weekday ?? 0;
           return (
             <div
@@ -98,6 +113,12 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
             >
               <p className="cal-month-name">{monthName(m)}</p>
               <div className="cal-days">
+                {view.closeUp &&
+                  WEEKDAYS.map((w, i) => (
+                    <span key={`wd-${i}`} className="cal-wd">
+                      {w}
+                    </span>
+                  ))}
                 {Array.from({ length: lead }, (_, i) => (
                   <span key={`pad-${i}`} />
                 ))}
@@ -107,7 +128,14 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
                     data-date={c.date}
                     data-level={level(c.deploys)}
                     className={`cal-day${c.failed > 0 ? " is-failed" : ""}${inRun(c.date) ? " is-run" : ""}`}
-                  />
+                  >
+                    {view.closeUp && (
+                      <>
+                        <span className="cal-num">{Number(c.date.slice(8))}</span>
+                        {c.deploys > 0 && <span className="cal-count">{c.deploys}</span>}
+                      </>
+                    )}
+                  </span>
                 ))}
               </div>
             </div>
@@ -118,6 +146,13 @@ export function Calendar({ days, run, busiestMonth }: CalendarProps) {
         <div className="cal-tip" style={{ left: tip.x, top: tip.y }}>
           {tip.text}
         </div>
+      )}
+      {view.closeUp && (
+        <p className="mt-6 text-cap text-cinis">
+          Drawn close because every deploy this year landed in{" "}
+          {view.months.map((m) => monthName(m)).join(" and ")}. The large number
+          in a day is how many deploys it had; the small one is the date.
+        </p>
       )}
       <div className="cal-legend mt-6" aria-hidden="true">
         <span className="flex items-center gap-[6px]">

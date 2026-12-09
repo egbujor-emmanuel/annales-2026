@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { busiestDay, calendarYear, longestRun, recoveryAfter } from './story'
+import { bookendSite, busiestDay, calendarView, calendarYear, firstDeploy, longestRun, recoveryAfter } from './story'
 import type { Deploy } from './types'
 import { summarizeYear } from './year'
 
@@ -70,5 +70,40 @@ describe('recoveryAfter', () => {
   it('is null when the streak never ended in a success', () => {
     const deploys = [failed('2026-10-01T10:00:00Z'), failed('2026-10-01T11:00:00Z')]
     expect(recoveryAfter(deploys, summarizeYear(deploys, 2026, 0).longestFailStreak)).toBeNull()
+  })
+})
+
+describe('calendarView', () => {
+  it('closes up on the months with deploys when the whole year fits in two adjacent months', () => {
+    const days = calendarYear([d('2026-12-07T10:00:00Z'), d('2026-12-09T10:00:00Z')], 2026, 0)
+    expect(calendarView(days)).toEqual({ months: [11], closeUp: true })
+    const two = calendarYear([d('2026-04-28T10:00:00Z'), d('2026-05-02T10:00:00Z')], 2026, 0)
+    expect(calendarView(two)).toEqual({ months: [3, 4], closeUp: true })
+  })
+
+  it('shows all twelve months once the year spreads wider, and for an empty year', () => {
+    const wide = calendarYear([d('2026-04-28T10:00:00Z'), d('2026-06-02T10:00:00Z')], 2026, 0)
+    expect(calendarView(wide)).toEqual({ months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], closeUp: false })
+    expect(calendarView(calendarYear([], 2026, 0)).closeUp).toBe(false)
+  })
+})
+
+describe('firstDeploy', () => {
+  it('is the earliest deploy of the year, skipping cancelled ones and other years', () => {
+    const early = d('2026-05-04T08:00:00Z', { title: 'Start' })
+    const deploys = [d('2026-06-01T10:00:00Z'), d('2026-05-01T10:00:00Z', { state: 'error', error_message: 'Canceled build' }), early, d('2025-12-31T10:00:00Z')]
+    expect(firstDeploy(deploys, 2026)).toBe(early)
+    expect(firstDeploy([], 2026)).toBeNull()
+  })
+})
+
+describe('bookendSite', () => {
+  const coat = (siteId: string) => ({ siteId })
+  it('keeps the preferred site when it has two photographed versions', () => {
+    expect(bookendSite([coat('a'), coat('b'), coat('b'), coat('b'), coat('a')], 'a')).toBe('a')
+  })
+  it('falls back to the site with the most photographed versions, or none', () => {
+    expect(bookendSite([coat('a'), coat('b'), coat('b'), coat('c'), coat('c'), coat('c')], 'a')).toBe('c')
+    expect(bookendSite([coat('a'), coat('b')], 'a')).toBeNull()
   })
 })

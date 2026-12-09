@@ -638,6 +638,58 @@
     outline: 1px solid var(--color-minium-text);
     outline-offset: 1px;
   }
+  .cal.is-close {
+    grid-template-columns: minmax(0, 560px);
+    gap: 28px 40px;
+  }
+  @media (min-width: 1024px) {
+    .cal.is-close {
+      grid-template-columns: repeat(auto-fit, minmax(0, 520px));
+    }
+  }
+  .cal.is-close .cal-month-name {
+    font-size: var(--text-body);
+    color: var(--color-stage-ink);
+    margin-bottom: 14px;
+  }
+  .cal.is-close .cal-days {
+    gap: 6px;
+  }
+  .cal-wd {
+    font-size: var(--text-cap);
+    color: var(--color-cinis);
+    text-align: center;
+  }
+  .cal.is-close .cal-day {
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+  }
+  .cal-num {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 0.6875rem;
+    line-height: 1;
+    color: var(--color-cinis);
+  }
+  .cal-count {
+    font-size: clamp(1rem, 0.8rem + 1.4vw, 1.75rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #f1efe9;
+  }
+  .cal-day[data-level='1'] .cal-num {
+    color: #f1efe9;
+  }
+  .cal-day[data-level='2'] .cal-num,
+  .cal-day[data-level='3'] .cal-num,
+  .cal-day[data-level='4'] .cal-num,
+  .cal-day[data-level='2'] .cal-count,
+  .cal-day[data-level='3'] .cal-count,
+  .cal-day[data-level='4'] .cal-count {
+    color: #101211;
+  }
   .cal-legend {
     display: flex;
     flex-wrap: wrap;

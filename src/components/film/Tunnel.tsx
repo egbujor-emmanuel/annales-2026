@@ -22,7 +22,7 @@ interface TunnelProps {
 
 const GOLDEN_ANGLE = 137.5 * (Math.PI / 180)
 /** Scroll length of the fly-through, in viewport heights. */
-const RUN_VH = 240
+const RUN_VH = 210
 /** How much of the run each card spends travelling; the rest staggers their starts. */
 const SPAN = 0.55
 /** Where the flight starts at the top of the page, so the first cards are already in the distance. */
@@ -82,12 +82,9 @@ export function Tunnel({ frames, children, hint = 'Scroll to fly through your ye
       el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateZ(${rot}deg)`
       el.style.opacity = String(opacity)
     })
-    if (title.current && !reduced) {
-      const scale = 1 + scroll * 0.3
-      const fade = scroll > 0.8 ? Math.max(0, (1 - scroll) / 0.2) : 1
-      title.current.style.transform = `scale(${scale})`
-      title.current.style.opacity = String(fade)
-    }
+    // The title grows a little and stays: when the pin lets go it scrolls away with the page,
+    // so the last stretch of the run is never an empty screen.
+    if (title.current && !reduced) title.current.style.transform = `scale(${1 + scroll * 0.18})`
     if (hintRef.current) hintRef.current.style.opacity = String(Math.max(0, 1 - scroll * 8))
   }
 
