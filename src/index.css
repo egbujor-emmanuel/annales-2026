@@ -349,8 +349,24 @@
   }
   @media (max-width: 640px) {
     .ycar-copy {
-      max-width: calc(100% - 40px);
       bottom: 92px;
+      max-width: calc(100% - 64px);
+      padding: 6px 10px 8px;
+    }
+    .ycar-title {
+      font-size: 1.05rem;
+    }
+    .ycar-line {
+      -webkit-line-clamp: 1;
+    }
+    .ycar-kicker {
+      margin-bottom: 0.2rem;
+    }
+    .ycar-cap-text {
+      display: none;
+    }
+    .ycar-cap {
+      margin-top: 0.35rem;
     }
     .ycar-ctl {
       left: var(--ycar-pad);

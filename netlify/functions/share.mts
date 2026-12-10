@@ -2,12 +2,22 @@ import type { Config, Context } from '@netlify/functions'
 import { sharePayload } from '../../src/lib/contract'
 import { getDb } from '../lib/db'
 import { fail, json, parseJson, refuseTokens } from '../lib/http'
-import { createShare, readShare, ShareRefused } from '../lib/services'
+import { createShare, readShare, shareExists, ShareRefused } from '../lib/services'
 
 const ID = /^[A-Za-z0-9]{10}$/
 
 export default async (req: Request, context: Context): Promise<Response> => {
   const db = getDb()
+  if (req.method === 'HEAD') {
+    const id = context.params.id ?? ''
+    if (!ID.test(id)) return new Response(null, { status: 404 })
+    if (!db) return new Response(null, { status: 503 })
+    try {
+      return new Response(null, { status: (await shareExists(db, id)) ? 200 : 404 })
+    } catch {
+      return new Response(null, { status: 503 })
+    }
+  }
   if (req.method === 'GET') {
     const refused = refuseTokens(req)
     if (refused) return refused

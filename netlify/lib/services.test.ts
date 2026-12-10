@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AiClient } from './ai'
 import type { Db } from './db'
 import { canSpend, estimateMicroUsd, spentMicroUsd } from './ledger'
-import { accountHash, classifyTitles, cohortSize, createShare, explainChange, readShare, shareId, submitCohort } from './services'
+import { accountHash, classifyTitles, cohortSize, createShare, explainChange, readShare, shareExists, shareId, submitCohort } from './services'
 import type { CohortSubmission, SharePayload } from '../../src/lib/contract'
 
 let emulator: NetlifyDB
@@ -113,9 +113,9 @@ describe('classify', () => {
     expect(calls.classify).toEqual([['Homepage gallery', 'Pricing table'], ['Team page']])
   })
 
-  it('stops for the hour once one hour has used a tenth of the ceiling', async () => {
+  it('stops for the hour once one hour has used three tenths of the ceiling', async () => {
     process.env.AI_CEILING_MICRO_USD = '1000'
-    await db.query("INSERT INTO spend_ledger (kind, model, input_tokens, output_tokens, micro_usd) VALUES ('classify', 'gpt-5.4-nano', 1, 1, 100)")
+    await db.query("INSERT INTO spend_ledger (kind, model, input_tokens, output_tokens, micro_usd) VALUES ('classify', 'gpt-5.4-nano', 1, 1, 300)")
     expect(await canSpend(db)).toBe(false)
     await db.query("UPDATE spend_ledger SET created_at = NOW() - INTERVAL '2 hours'")
     expect(await canSpend(db)).toBe(true)
@@ -197,6 +197,13 @@ describe('share', () => {
     expect(id).toMatch(/^[A-Za-z0-9]{10}$/)
     expect(await readShare(db, id)).toEqual({ ...payload, views: 1, keptSince: expect.any(String) })
     expect((await readShare(db, id))?.views).toBe(2)
+  })
+
+  it('checks a record exists without counting a view', async () => {
+    const id = await createShare(db, payload)
+    expect(await shareExists(db, id)).toBe(true)
+    expect(await shareExists(db, 'AAAAAAAAAA')).toBe(false)
+    expect((await readShare(db, id))?.views).toBe(1)
   })
 
   it('keeps only AI sentences Annales wrote for that exact pair', async () => {

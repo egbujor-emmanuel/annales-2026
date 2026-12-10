@@ -137,7 +137,7 @@ function Copy({ slide, shown }: { slide: YearSlide; shown: boolean }) {
       </p>
       {slide.caption || slide.href ? (
         <span className="ycar-cap">
-          {slide.caption}
+          <span className="ycar-cap-text">{slide.caption}</span>
           {slide.href ? (
             <>
               {slide.caption ? ' ' : null}

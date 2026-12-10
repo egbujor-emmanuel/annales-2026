@@ -151,6 +151,12 @@ export async function createShare(db: Db, payload: SharePayload): Promise<string
 }
 
 /** Counts the visit and returns the record with its view count, so the page can say how often it was opened. */
+/** Whether a record exists, without counting a view: the record page's 404 check uses it. */
+export async function shareExists(db: Db, id: string): Promise<boolean> {
+  const { rows } = await db.query<{ one: number }>('SELECT 1 AS one FROM shares WHERE id = $1 LIMIT 1', [id])
+  return rows.length > 0
+}
+
 export async function readShare(db: Db, id: string): Promise<ShareRecord | null> {
   const { rows } = await db.query<{ payload: SharePayload; views: number | string; created_at: Date | string }>(
     'UPDATE shares SET views = views + 1 WHERE id = $1 RETURNING payload, views, created_at',

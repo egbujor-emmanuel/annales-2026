@@ -25,7 +25,7 @@ export async function spentMicroUsd(db: Db): Promise<number> {
 }
 
 /** No single hour may use more than this share of the ceiling, so one burst can't switch AI off for everyone. */
-export const HOURLY_SHARE = 0.1
+export const HOURLY_SHARE = 0.3
 
 export async function spentLastHourMicroUsd(db: Db): Promise<number> {
   const { rows } = await db.query<{ total: string | number | null }>(
