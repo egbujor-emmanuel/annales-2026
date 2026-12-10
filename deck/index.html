@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annales: pitch deck</title>
+<style>
+  @font-face { font-family: 'Newsreader'; src: url('fonts/newsreader-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-style: normal; }
+  @font-face { font-family: 'Newsreader'; src: url('fonts/newsreader-latin-wght-italic.woff2') format('woff2'); font-weight: 200 800; font-style: italic; }
+  @font-face { font-family: 'Public Sans'; src: url('fonts/public-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+  :root { --calx: #edefea; --ink: #000; --cinis: #4a504c; --minium: #b8231a; --stage: #101211; --stage-ink: #f1efe9; --sil: #7f520e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #1c1f1d; }
+  body { font-family: 'Public Sans', system-ui, sans-serif; color: var(--ink); }
+  .deck { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 40px 0; }
+  .slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--calx); padding: 110px 130px; transform-origin: top center; }
+  .slide.dark { background: var(--stage); color: var(--stage-ink); }
+  .entry { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+  h1, h2 { margin: 0; }
+  h1 { font-size: 132px; line-height: .98; }
+  h2 { font-size: 76px; line-height: 1.04; max-width: 17ch; }
+  p { margin: 0; }
+  .lede { font-size: 34px; line-height: 1.42; max-width: 34ch; }
+  .body { font-size: 27px; line-height: 1.5; max-width: 40ch; color: var(--cinis); }
+  .dark .body { color: #a7aba5; }
+  .num { position: absolute; right: 130px; bottom: 70px; font-size: 20px; color: var(--cinis); }
+  .dark .num { color: #7d817c; }
+  .mark { position: absolute; left: 130px; bottom: 64px; display: flex; align-items: center; gap: 14px; font-size: 24px; }
+  .mark i { width: 30px; height: 22px; border: 3px solid currentColor; border-radius: 3px; display: inline-block; box-shadow: 6px 6px 0 -1px var(--minium); }
+  .split { display: grid; grid-template-columns: 640px 1fr; gap: 80px; height: 100%; align-items: center; }
+  .split.wide { grid-template-columns: 560px 1fr; }
+  .shot { width: 100%; border-radius: 6px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.55); display: block; }
+  .dark .shot { box-shadow: 0 30px 90px -20px rgba(0,0,0,.9); outline: 1px solid #2c302d; }
+  .crop { width: 100%; height: 760px; border-radius: 6px; background-size: cover; background-repeat: no-repeat; box-shadow: 0 30px 90px -20px rgba(0,0,0,.6); }
+  .red { color: var(--minium); }
+  ul.facts { list-style: none; margin: 46px 0 0; padding: 0; display: grid; gap: 26px; font-size: 27px; line-height: 1.4; max-width: 40ch; }
+  ul.facts li { padding-left: 28px; position: relative; }
+  ul.facts li::before { content: ''; position: absolute; left: 0; top: .62em; width: 12px; height: 3px; background: var(--minium); }
+  table.cmp { border-collapse: collapse; margin-top: 56px; font-size: 27px; width: 100%; }
+  table.cmp th, table.cmp td { text-align: left; padding: 20px 26px 20px 0; border-bottom: 1px solid #c9cdc6; vertical-align: top; }
+  table.cmp th { font-weight: 600; color: var(--cinis); font-size: 22px; }
+  table.cmp tr.us td { color: var(--ink); font-weight: 600; }
+  .stat { font-family: 'Newsreader', serif; font-style: italic; font-size: 120px; line-height: 1; color: var(--minium); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 60px; margin-top: 70px; }
+  .stats p.body { margin-top: 14px; font-size: 25px; }
+  a { color: inherit; }
+  @media screen and (max-width: 1980px) { .slide { zoom: var(--z, 1); } }
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { background: none; }
+    .deck { padding: 0; gap: 0; }
+    .slide { zoom: 1 !important; page-break-after: always; break-after: page; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <section class="slide dark" aria-label="Title">
+    <div class="split wide">
+      <div>
+        <h1 class="entry">Annales</h1>
+        <p class="lede" style="margin-top:44px">Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.</p>
+        <p class="body" style="margin-top:40px">Netlify Unwrapped, Week 2: year in review.<br>Built on Netlify AI Gateway and Netlify Database.</p>
+      </div>
+      <img class="shot" src="img/reel.jpg" alt="The Annales start page, with a reel of real 2026 deploys of public open-source sites playing">
+    </div>
+    <p class="mark"><i></i>annales-app.netlify.app</p><p class="num">1</p>
+  </section>
+
+  <section class="slide" aria-label="The problem">
+    <div class="split">
+      <div>
+        <h2 class="entry">You shipped all year. Netlify photographed every deploy.</h2>
+        <p class="lede" style="margin-top:44px">Each deploy keeps its own address, its build record and a screenshot of how the site looked. Almost nobody ever looks at them.</p>
+        <p class="body" style="margin-top:36px">Every other year-in-review asks you to type your year in, or reads a GitHub username. Annales reads the record Netlify already keeps.</p>
+      </div>
+      <img class="shot" src="img/opening.jpg" alt="The film's opening: the year count over a tunnel of the visitor's own deploy screenshots">
+    </div>
+    <p class="num">2</p>
+  </section>
+
+  <section class="slide dark" aria-label="What it is">
+    <div class="split">
+      <div>
+        <h2 class="entry">Sign in, and your year plays as a film.</h2>
+        <ul class="facts">
+          <li>A flight through your own deploy screenshots</li>
+          <li>Your busiest site, version by version</li>
+          <li>Every day you shipped, as a calendar</li>
+          <li>The redesigns, found and described</li>
+          <li>What you shipped, and the builds that fought back</li>
+          <li>Your first and latest versions, side by side</li>
+          <li>A public record page you can share</li>
+        </ul>
+      </div>
+      <img class="shot" src="img/reel-own.jpg" alt="The reel act: the busiest site's production versions in a 3D lens reel">
+    </div>
+    <p class="num">3</p>
+  </section>
+
+  <section class="slide dark" aria-label="Redesigns and AI Gateway">
+    <div class="split wide">
+      <div>
+        <h2 class="entry">The pixels find the redesign. AI Gateway says what changed.</h2>
+        <p class="body" style="margin-top:40px">A Web Worker compares up to 160 screenshots in your browser, at 48&times;30 grayscale, and keeps the biggest changes. A vision model behind AI Gateway then picks each version's colour scheme and layout, and what changed most, from fixed choices. Code writes the sentence and marks it Read by AI.</p>
+      </div>
+      <div class="crop" style="background-image:url('img/redesign.jpg'); background-position: 28% 22%; background-size: 150%;" role="img" aria-label="A redesign on 9 December: before and after with a drag handle, and the line 'It went from a light two-column page to a dark page led by one large image. Read by AI'"></div>
+    </div>
+    <p class="num">4</p>
+  </section>
+
+  <section class="slide" aria-label="Primitives">
+    <img class="shot" src="img/primitives.png" alt="How Annales uses AI Gateway and Netlify Database, shown on the live site" style="width:100%; height:auto; margin-top:-30px">
+    <p class="num">5</p>
+  </section>
+
+  <section class="slide" aria-label="Netlify Database">
+    <h2 class="entry">Netlify Database keeps what outlives the visit.</h2>
+    <table class="cmp">
+      <tr><th>Table</th><th>What it does</th><th>Without it</th></tr>
+      <tr><td>Records</td><td>Your published year at /r/&lt;id&gt;, with its view count</td><td>Nothing to share</td></tr>
+      <tr><td>Cohort</td><td>An opt-in comparison with every builder, stored under a salted hash; percentiles from 20 builders</td><td>No "among everyone"</td></tr>
+      <tr><td>AI cache</td><td>Each screenshot pair and each title is paid for once</td><td>Repeat visits cost again</td></tr>
+      <tr><td>Spend ledger</td><td>Switches AI off at a ceiling, and caps any single hour</td><td>A busy hour could drain the credits</td></tr>
+    </table>
+    <p class="num">6</p>
+  </section>
+
+  <section class="slide" aria-label="Honest by design">
+    <div class="split">
+      <div>
+        <h2 class="entry">Honest about what Netlify keeps.</h2>
+        <ul class="facts">
+          <li>Netlify deletes old deploys after each site's retention period. The film says where your record starts</li>
+          <li>Your Netlify token stays in your browser tab. Our functions refuse one</li>
+          <li>The model never computes a number. Counts, streaks and rankings are code</li>
+          <li>Unknown values show an em dash, never a guess</li>
+        </ul>
+      </div>
+      <img class="shot" src="img/retention.jpg" alt="From the How it works page: the token never reaches our functions, and the film says where Netlify's kept record starts">
+    </div>
+    <p class="num">7</p>
+  </section>
+
+  <section class="slide dark" aria-label="Built for heavy accounts">
+    <div class="split wide">
+      <div>
+        <h2 class="entry">Tiny account or a heavy one, every act finishes.</h2>
+        <p class="body" style="margin-top:40px">Tested on a 4,269-deploy test account across 6 sites: every commit title sorted, redesigns compared, failures counted. Paced reads of the Netlify API, progressive loading, timeouts on every request.</p>
+      </div>
+      <img class="shot" src="img/heavy.jpg" alt="The What you shipped act on a 4,269-deploy test account, with every title sorted">
+    </div>
+    <p class="num">8</p>
+  </section>
+
+  <section class="slide" aria-label="Proof">
+    <h2 class="entry">Proof, not promises.</h2>
+    <div class="stats">
+      <div><p class="stat">174</p><p class="body">tests pass: unit, integration on a real local Postgres, and Playwright end-to-end at 390, 768 and 1440 px with axe</p></div>
+      <div><p class="stat">0</p><p class="body">requests from our functions that ever carry your Netlify token; a test asserts it</p></div>
+      <div><p class="stat">12</p><p class="body">public open-source sites play on the start page, so a judge with no 2026 deploys still sees the product</p></div>
+    </div>
+    <p class="body" style="margin-top:70px">Live health and AI spend: annales-app.netlify.app/api/health. Every invariant has a named test in THREAT_MODEL.md.</p>
+    <p class="num">9</p>
+  </section>
+
+  <section class="slide dark" aria-label="Try it">
+    <div class="split wide">
+      <div>
+        <h1 class="entry" style="font-size:110px">Play back your year.</h1>
+        <p class="lede" style="margin-top:50px"><a href="https://annales-app.netlify.app">annales-app.netlify.app</a></p>
+        <p class="body" style="margin-top:30px">Judges, start here: annales-app.netlify.app/judges<br>Code: github.com/egbujor-emmanuel/annales-2026</p>
+      </div>
+      <img class="shot" src="img/judges.jpg" alt="The Judges page with a five-minute path through the film">
+    </div>
+    <p class="mark"><i></i>Annales</p><p class="num">10</p>
+  </section>
+
+</main>
+<script>
+  // Fit each 1920x1080 slide to the window on screen; arrow keys and space move between slides.
+  const fit = () => document.documentElement.style.setProperty('--z', Math.min(1, (innerWidth - 40) / 1920))
+  fit(); addEventListener('resize', fit)
+  const slides = [...document.querySelectorAll('.slide')]
+  addEventListener('keydown', (e) => {
+    const i = slides.findIndex((s) => s.getBoundingClientRect().top > -10)
+    const go = (k) => slides[Math.max(0, Math.min(slides.length - 1, k))]?.scrollIntoView({ behavior: 'smooth' })
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(i + 1) }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1) }
+  })
+</script>
+</body>
+</html>

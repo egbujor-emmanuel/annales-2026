@@ -1,0 +1,96 @@
+{
+ "voice": "bf_emma",
+ "lines": [
+  {
+   "id": "intro",
+   "clip": "home",
+   "from": "reel playing",
+   "label": "Annales: a year in review on Netlify",
+   "text": "This is Annales. Every time you deploy, Netlify takes a screenshot of your site. Annales plays your year back from them. Here's how to use it."
+  },
+  {
+   "id": "step1",
+   "clip": "home",
+   "from": "next frame-3",
+   "label": "Step 1: Open it and sign in",
+   "text": "Step one. Open the site. The reel is already playing real deploys of twelve open-source sites from this year. Then sign in with Netlify. Your token never leaves your browser."
+  },
+  {
+   "id": "step2",
+   "clip": "film",
+   "from": "opening-1",
+   "label": "Step 2: Your year opens",
+   "text": "Step two. Your own year opens: how many times you deployed, across which sites. Scroll, and you fly through your deploy screenshots."
+  },
+  {
+   "id": "step3",
+   "clip": "film",
+   "from": "reel-1",
+   "label": "Step 3: The reel and the calendar",
+   "text": "Step three. Your busiest site, version by version, then a calendar of every day you shipped."
+  },
+  {
+   "id": "step4",
+   "clip": "film",
+   "from": "redesigns-0.5",
+   "label": "Step 4: Redesigns, read by AI Gateway",
+   "text": "Step four. Annales compares the screenshots pixel by pixel, in your browser, and finds the days a site changed its look. Then a vision model, through Netlify AI Gateway, says what changed. It only picks from fixed choices, and code writes the sentence."
+  },
+  {
+   "id": "step5",
+   "clip": "film",
+   "from": "shipped-0.5",
+   "label": "Step 5: What shipped, and what broke",
+   "text": "Step five. What you shipped, with your commit titles sorted by AI, and the builds that failed, grouped by cause."
+  },
+  {
+   "id": "step6",
+   "clip": "film",
+   "from": "among everyone-6.5",
+   "label": "Step 6: Among everyone",
+   "text": "Step six. Set your year beside other builders. It's opt-in, kept in Netlify Database, and it always tells you how many builders you're compared with."
+  },
+  {
+   "id": "step7",
+   "clip": "film",
+   "from": "ending-0.5",
+   "label": "Step 7: The ending",
+   "text": "Step seven. The ending puts your first and latest versions side by side, and AI Gateway says what changed across the whole year."
+  },
+  {
+   "id": "heavy",
+   "clip": "heavy",
+   "from": "shipped-1",
+   "label": "Tested at scale: a 4,269-deploy test account",
+   "text": "It holds up on big accounts too. On a test account with over four thousand deploys, every act still finishes, and every commit title gets sorted."
+  },
+  {
+   "id": "database",
+   "clip": "record",
+   "from": "record page",
+   "label": "Netlify Database: records that outlive the visit",
+   "text": "Publish your year as a record page. Netlify Database keeps it and counts its views. It also holds the opt-in comparison, the AI answer cache, and the spend ledger that switches AI off at a ceiling."
+  },
+  {
+   "id": "honest",
+   "clip": "how",
+   "from": "retention-0.5",
+   "label": "Honest about what Netlify keeps",
+   "text": "And it's honest about gaps. Netlify only keeps so much history, so Annales tells you exactly where your record starts."
+  },
+  {
+   "id": "judges",
+   "clip": "judges",
+   "from": "judges page-0.5",
+   "label": "For judges: a five-minute path",
+   "text": "Judges get their own page: a five-minute path through the film, and a way in even if you have no deploys this year."
+  },
+  {
+   "id": "close",
+   "clip": "home",
+   "from": "reel playing+2",
+   "label": "annales-app.netlify.app",
+   "text": "A hundred and seventy-four tests pass. Annales. Your year on Netlify, played back."
+  }
+ ]
+}

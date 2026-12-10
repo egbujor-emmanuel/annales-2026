@@ -2,7 +2,11 @@
 
 **Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.**
 
-[Live app](https://annales-app.netlify.app), [Judges, start here](https://annales-app.netlify.app/judges), [How it works](https://annales-app.netlify.app/how), [Threat model](THREAT_MODEL.md)
+[Live app](https://annales-app.netlify.app), [Walkthrough video (2 min)](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1), [Deck](deck/annales-deck.pdf), [Judges, start here](https://annales-app.netlify.app/judges), [How it works](https://annales-app.netlify.app/how), [Write-up](docs/WRITEUP.md), [Threat model](THREAT_MODEL.md)
+
+You shipped all year. Every time you did, Netlify kept that version of your site at its own address and took a screenshot of it. Almost nobody ever looks at them. Every other year-in-review asks you to type your year in or reads a GitHub username; Annales reads the record Netlify already keeps and plays it back as a short film: your sites, the redesigns it finds by pixel, every day you shipped and the builds that broke.
+
+![The redesign Annales found, with its Read by AI sentence, and a public record page kept in Netlify Database](deck/img/primitives.png)
 
 ## How to test (2 minutes, no setup)
 
@@ -72,3 +76,24 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | Cohort, cache and spend ceiling work against real Postgres | [`netlify/lib/services.test.ts`](netlify/lib/services.test.ts) (runs on `@netlify/database-dev`) |
 | Every invariant has a test | [THREAT_MODEL.md](THREAT_MODEL.md) |
 | AI Gateway and Netlify Database work in production | [`/api/health`](https://annales-app.netlify.app/api/health) reports `mode: full` and the AI spend recorded in the ledger. A record published from Annales's own build week (a small one: 4 deploys), with its view count read from the database: [`/r/UdiTWXujBJ`](https://annales-app.netlify.app/r/UdiTWXujBJ) |
+| Claims are checked, not just written | [`evidence/claims.json`](evidence/claims.json) maps each public claim to files, tests and a live request; `npm run evidence:verify` runs them |
+
+## Video, deck and write-up
+
+- **Walkthrough video:** [release `submission-v1`](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1). Real 1x footage of the live app, numbered steps, captions burned in. The script and the cut are code in [`video/`](video/): every line, the moment of footage it starts on and its voice are in [`video/walkthrough.json`](video/walkthrough.json).
+- **Deck:** [`deck/annales-deck.pdf`](deck/annales-deck.pdf), 10 slides. The source is one HTML file, [`deck/index.html`](deck/index.html); `node scripts/deck-export.mjs` re-exports the PNGs and the PDF.
+- **Write-up:** [`docs/WRITEUP.md`](docs/WRITEUP.md). Posts for X: [`docs/X_THREAD.md`](docs/X_THREAD.md).
+
+## What's in this repo
+
+| Path | What it holds |
+|---|---|
+| [`src/`](src) | The React app: the film's scenes in `components/film`, the data layer and the redesign Worker in `lib` |
+| [`netlify/functions/`](netlify/functions) | `/api/cohort`, `/api/classify`, `/api/explain`, `/api/share`, `/api/health` |
+| [`netlify/edge-functions/`](netlify/edge-functions) | A real 404 status for record pages that don't exist |
+| [`netlify/lib/`](netlify/lib) | Database access, AI Gateway calls, the cache and the spend ledger, with their tests |
+| [`netlify/database/migrations/`](netlify/database/migrations) | The schema, applied on deploy |
+| [`tests/e2e/`](tests/e2e) | Playwright at 390, 768 and 1440 px, with axe |
+| [`scripts/`](scripts) | Fixture recording, the public-sites bake, evidence checks, brand and deck export |
+| [`video/`](video), [`deck/`](deck), [`docs/`](docs) | The submission package, as code |
+| [PRD.md](PRD.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [THREAT_MODEL.md](THREAT_MODEL.md), [REPRODUCE.md](REPRODUCE.md), [JUDGES.md](JUDGES.md), [SUBMISSION.md](SUBMISSION.md) | Product spec, design tokens, invariants and their tests, the clean-clone gate, the judges' five-minute path, and the form answers |
