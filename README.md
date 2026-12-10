@@ -80,7 +80,7 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 
 ## Video, deck and write-up
 
-- **Walkthrough video:** [release `submission-v1`](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1). Real 1x footage of the live app, numbered steps, captions burned in. The script and the cut are code in [`video/`](video/): every line, the moment of footage it starts on and its voice are in [`video/walkthrough.json`](video/walkthrough.json).
+- **Walkthrough video:** [release `submission-v1`](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1). Real footage of the live app at 1x, captured frame by frame so every scroll is smooth, with numbered steps and a cursor that points at what the voice describes. The script and the cut are code in [`video/`](video/): every line, the moment of footage it starts on and its voice are in [`video/walkthrough.json`](video/walkthrough.json).
 - **Deck:** [`deck/annales-deck.pdf`](deck/annales-deck.pdf), 10 slides. The source is one HTML file, [`deck/index.html`](deck/index.html); `node scripts/deck-export.mjs` re-exports the PNGs and the PDF.
 - **Write-up:** [`docs/WRITEUP.md`](docs/WRITEUP.md). Posts for X: [`docs/X_THREAD.md`](docs/X_THREAD.md).
 
