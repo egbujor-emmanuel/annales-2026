@@ -49,7 +49,7 @@ export function cohortLine(
 ): string {
   if (p.kind === 'percentile') return `ahead of ${p.value}% of ${plural(p.n, 'builder')}`
   const others = p.n - 1
-  if (others <= 0) return 'you’re the first builder here, so there’s no one to compare with yet'
+  if (others <= 0) return 'you’re the first builder here (n = 1), so there’s no one to compare with yet'
   const same = Math.max(0, others - p.below - p.above)
   const group = others === 1 ? 'the one other builder so far' : `the ${others} other builders so far`
   const parts = [
@@ -77,11 +77,11 @@ export function referenceLine(c: ReferenceComparison): string | null {
   const sites = `${n} public open-source ${n === 1 ? 'site' : 'sites'} on the start page`
   const range =
     n === 1
-      ? `it made ${quietest.count.toLocaleString('en-GB')}`
-      : `they made between ${quietest.count.toLocaleString('en-GB')} (${quietest.site}) and ${busiest.count.toLocaleString('en-GB')} (${busiest.site})`
+      ? `its kept record shows ${quietest.count.toLocaleString('en-GB')}`
+      : `their kept records show between ${quietest.count.toLocaleString('en-GB')} (${quietest.site}) and ${busiest.count.toLocaleString('en-GB')} (${busiest.site})`
   const standing =
     below === 0
-      ? `${made}. Over the same days, none of the ${sites} made fewer; ${range}.`
+      ? `${made}. Over the same days, none of the ${sites} had fewer; ${range}.`
       : below === n
         ? `${made}, more than all ${sites} over the same days. ${range.charAt(0).toUpperCase()}${range.slice(1)}.`
         : `${made}, more than ${below} of the ${sites} over the same days. ${range.charAt(0).toUpperCase()}${range.slice(1)}.`

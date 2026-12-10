@@ -26,7 +26,7 @@ Read the relevant section before implementing. Never re-derive from memory.
 **Methods and tools:**
 - OAuth2 implicit grant (token in the URL fragment, held in memory and sessionStorage).
 - `Link`-header pagination and `X-RateLimit-*` pacing.
-- Downscaled grayscale and colour-histogram distance plus a block-SSIM-style score in a Worker.
+- Downscaled grayscale frames compared by tone-histogram distance plus a block-SSIM-style score in a Worker.
 - Typed classification through AI Gateway (structured output).
 - Postgres via `@netlify/database` with migrations.
 - GSAP + ScrollTrigger + Lenis; React Bits where it fits.
@@ -51,7 +51,7 @@ Every Netlify deploy is an immutable, dated version of a site with its own link 
 
 ## 2. Flow
 
-1. `/`, the first screen: a real time-lapse playing (our own build week, labelled as ours) and one button: **Sign in with Netlify**. Secondary link: "Judges, start here" → `/judges`.
+1. `/`, the first screen: a real time-lapse playing (2026 production deploys of 12 public open-source sites on Netlify, each named) and one button: **Sign in with Netlify**. Secondary link: "Judges, start here" → `/judges`.
 2. **OAuth (implicit grant):** redirect to `app.netlify.com/authorize?response_type=token&client_id=…&redirect_uri=…/year`. The token returns in the fragment; we strip it from the URL immediately.
 3. **`/year`, loading as a scene, not a spinner:**
    - list accounts, then sites (all teams);
@@ -59,8 +59,8 @@ Every Netlify deploy is an immutable, dated version of a site with its own link 
    - fetch deploys newest-first, paced;
    - the film starts once the first site has ≥ 8 deploys with screenshots, and later sites stream in.
 4. **The film** (scroll-driven chapters):
-   1. *The reel*: the busiest photographed site, version by version (up to 12 production frames sampled across the year), in a 3D lens reel.
-   2. *The redesigns*: the top 3 moments by visual change, each with before/after and one sentence that code writes from the vision model's fixed choices (colour scheme and layout of both versions, and what changed most). "Open the site as it was": a live deploy permalink in a frame, falling back to the screenshot.
+   1. *The reel*: the busiest photographed site, version by version (up to 40 frames sampled across the year), in a 3D lens reel.
+   2. *The redesigns*: the top 3 moments by visual change, each with before/after and one sentence that code writes from the vision model's fixed choices (colour scheme and layout of both versions, and what changed most). "Open the site as it was": that deploy's own Netlify address, in a new tab.
    3. *What you shipped*: commit titles classified as feature / fix / content / chore / dependency / revert; the busiest month; the 2 a.m. deploys.
    4. *The hard ones*: failed deploys grouped by cause from `error_message`; the longest failure streak before a success.
    5. *Your team*: if the account is a team, who shipped which sites (from deploy `committer`/user where available).
@@ -92,7 +92,7 @@ Verified live 2026-12-07:
 ## 4. Policy and invariants
 
 1. **The token never leaves the browser.** No function accepts it. A test asserts that no `/api` request carries `Authorization` or a token.
-2. **Zero mock data.** Every number comes from the visitor's account, the cohort table (with n), or our own build week (labelled). If unknown, show an em dash.
+2. **Zero mock data.** Every number comes from the visitor's account, the cohort table (with n), our own build week (labelled), or the public sites' production deploys read from the Netlify API (named). If unknown, show an em dash.
 3. **The LLM proposes, code decides.** Percentiles, counts, streaks and redesign ranking are deterministic. The model only labels titles and picks colour scheme, layout and what changed most from fixed choices; code writes the sentence, and the UI marks it Read by AI.
 4. **Credits are money.**
    - AI calls are cached by content hash in `ai_cache`.

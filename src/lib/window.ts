@@ -63,11 +63,17 @@ export interface ReferenceComparison {
 }
 
 const MIN_REFERENCE_SITES = 8
+/**
+ * How far back a reference site's kept record is dense enough to count. Netlify thins older deploys out over time, so
+ * a site's oldest kept deploy is not where its complete record begins; every reference site was dense over this span
+ * when the counts were read (scripts/public-counts.mjs).
+ */
+export const REFERENCE_DENSE_DAYS = 90
 
 /**
  * Compares like with like: the visitor's production deploys and the reference sites' over the same days. The span
  * starts where the visitor's record starts, or later if needed so that at least MIN_REFERENCE_SITES sites have a
- * record that far back; it ends on the day the reference counts were read.
+ * record that far back, and never earlier than REFERENCE_DENSE_DAYS before the counts were read; it ends on that day.
  */
 export function compareWithReference(
   myProductionDates: readonly string[],
@@ -79,7 +85,8 @@ export function compareWithReference(
   if (valid.length === 0) return null
   const sinces = valid.map((r) => r.since).sort()
   const enough = sinces[Math.min(MIN_REFERENCE_SITES, sinces.length) - 1]
-  const from = windowFrom > enough ? windowFrom : enough
+  const denseFrom = new Date(Date.parse(`${readOn}T00:00:00Z`) - (REFERENCE_DENSE_DAYS - 1) * 86_400_000).toISOString().slice(0, 10)
+  const from = [windowFrom, enough, denseFrom].sort()[2]
   if (from > readOn) return null
   const eligible = valid.filter((r) => r.since <= from)
   const within = (day: string): boolean => day >= from && day <= readOn

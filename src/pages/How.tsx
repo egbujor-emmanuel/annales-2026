@@ -28,7 +28,8 @@ export default function How() {
             Netlify deletes old deploys after each site’s retention period. Each site reports its own to the API (this team’s Free sites report 90 days), and
             Netlify keeps the deploy currently published, the most recent successful production deploy and the most recent successful deploy of each branch. So
             the film covers the part of the year Netlify still keeps, and says where that starts. A site created inside that period has lost nothing, so its
-            year counts as whole. The comparison with the public sites on the start page counts both sides over the same days.
+            year counts as whole. The comparison with the public sites on the start page counts both sides over the same days, and never reaches back more than
+            90 days from when their counts were read, the span Netlify still keeps in full for every one of them.
           </p>
 
           <h2 id="redesigns" className="pt-6 text-body font-semibold">

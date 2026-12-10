@@ -112,8 +112,8 @@ export function Home() {
             {signedIn ? (
               <>
                 <p className="measure order-2 mt-6 opacity-85 md:order-none md:mt-0">
-                  The full film reads every site you touched in {YEAR}: the days they were redesigned, the builds that fought back, and where your year sits
-                  among other builders.
+                  The full film reads up to 24 of your most recently active sites in {YEAR}: the days they were redesigned, the builds that fought back, and
+                  where your year sits among other builders.
                 </p>
                 <div className="order-1 md:order-none md:mt-6">
                   <Link href="/year" className="btn-primary">

@@ -47,6 +47,10 @@ function placement(i: number, stage: Stage) {
   }
 }
 
+/** How much the opening title grows over the run: 18% on wide screens, 4% on phones, so it never passes the edges. */
+const TITLE_GROWTH = 0.18
+const TITLE_GROWTH_MOBILE = 0.04
+
 /** Depth and opacity of card `i` of `n` at scroll progress `p` (0..1). */
 export function cardAt(i: number, n: number, p: number, mobile: boolean): { z: number; opacity: number } {
   const start = (i / Math.max(1, n)) * (1 - SPAN)
@@ -85,8 +89,8 @@ export function Tunnel({ frames, children, footer, hint = 'Scroll to fly through
       el.style.opacity = String(opacity)
     })
     // The title grows a little and stays: when the pin lets go it scrolls away with the page,
-    // so the last stretch of the run is never an empty screen.
-    if (title.current && !reduced) title.current.style.transform = `scale(${1 + scroll * 0.18})`
+    // so the last stretch of the run is never an empty screen. A phone has no margin to grow into, so it barely grows.
+    if (title.current && !reduced) title.current.style.transform = `scale(${1 + scroll * (stage.mobile ? TITLE_GROWTH_MOBILE : TITLE_GROWTH)})`
     if (hintRef.current) hintRef.current.style.opacity = String(Math.max(0, 1 - scroll * 8))
   }
 

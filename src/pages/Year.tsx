@@ -210,6 +210,14 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
       ? redesigns.redesigns.find((r) => r.beforeId === ending.first.id && r.afterId === ending.last.id)
       : undefined
   const endingSameAs = endingRedesign && ending ? dayMonth(ending.last.createdAt, OFFSET) : null
+  // Sentences the redesign act already showed, so the ending can say so when the AI describes the year the same way.
+  const shownLines = useMemo(() => {
+    if (!ending || !main || ending.siteId !== main.site.id) return []
+    return Object.entries(lines).flatMap(([id, line]) => {
+      const coat = allCoats.find((c) => c.id === id)
+      return line && coat ? [{ line, date: dayMonth(coat.createdAt, OFFSET) }] : []
+    })
+  }, [ending, main, lines, allCoats])
   // Sites, the reel and the calendar's close-up arrive while the film plays and change the page's height, so every
   // scroll trigger below them is re-measured once things settle.
   useEffect(() => {
@@ -341,10 +349,15 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     Date.now(),
   )
   const recordFromText = dayMonth(`${record.from}T12:00:00Z`, 0)
-  // Netlify deletes failed builds sooner than others: after 30 days on Free and Starter teams, 90 on paid ones.
-  const cleanupWindow = load.accounts.some((a) => /free|starter|personal/i.test(a.type_name ?? '')) ? 30 : 90
-  const shownFrom = Date.parse(`${record.wholeYear ? `${YEAR}-01-01` : record.from}T00:00:00Z`)
+  // Netlify deletes failed builds sooner than others: after 30 days on Free and Starter teams, 90 on paid ones. The
+  // note only matters when the span shown is longer than that, and nothing can be missing from before a site existed.
+  const cleanupWindow = load.accounts.some((a) => /free|starter/i.test(a.type_name ?? '')) ? 30 : 90
+  const oldestSite = Math.min(...[...sites.values()].map((s) => Date.parse(s.created_at ?? '')).filter(Number.isFinite))
+  const shownFrom = Math.max(Date.parse(`${record.wholeYear ? `${YEAR}-01-01` : record.from}T00:00:00Z`), oldestSite)
   const failureCleanup = Date.now() - shownFrom > cleanupWindow * 86_400_000 ? cleanupWindow : null
+  const keptDays = record.wholeYear
+    ? null
+    : new Set(allDeploys.map((d) => new Date(Date.parse(d.created_at) + OFFSET * 60_000).toISOString().slice(0, 10)).filter((k) => k >= record.from)).size
   const endingCreated = ending ? (sites.get(ending.siteId)?.created_at ?? '') : ''
   const endingWhole = record.wholeYear || endingCreated >= record.from
   const recordNote = record.wholeYear
@@ -368,6 +381,11 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
 
   // When the busiest site has no photographs the reel follows another one, and says so instead of switching silently.
   const busiestSite = siteYears[0]
+  const unphotographed = siteYears.filter((s) => s.deploys.length === topCount && s.site.id !== main?.site.id).map((s) => s.site.name)
+  const unphotographedText =
+    unphotographed.length > 2
+      ? `Your ${unphotographed.length} busiest sites have`
+      : `${(unphotographed.length > 0 ? unphotographed : [busiestSite?.site.name ?? '']).join(' and ')} ${unphotographed.length > 1 ? 'have' : 'has'}`
   const reelSwitched = Boolean(
     busiestSite && main && busiestSite.site.id !== main.site.id && busiestSite.site.id !== photographed?.site.id && photographed?.site.id === main.site.id,
   )
@@ -375,7 +393,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     coats.length > 1 ? (
       reelSwitched ? (
         <>
-          {busiestSite.site.name} has no screenshots this year, so the reel follows <SiteName name={main.site.name} />, through{' '}
+          {unphotographedText} no screenshots this year, so the reel follows <SiteName name={main.site.name} />, through{' '}
           {plural(sourceCount, previewsIncluded ? 'version' : 'production version')}.
         </>
       ) : (
@@ -533,7 +551,8 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         <div className={closeUp ? 'lg:col-span-5' : undefined}>
           <h2 id="days-h" className="act-line">
             You shipped on {plural(summary.activeDays, 'day')}
-            {record.wholeYear ? '' : ' that Netlify still has a record of'}.
+            {record.wholeYear ? '' : ' that Netlify still has a record of'}
+            {keptDays !== null && keptDays !== summary.activeDays ? `, ${keptDays} of them since ${recordFromText}` : ''}.
           </h2>
           <div className="act-sub space-y-2">
             {runLine && <p>{runLine}</p>}
@@ -597,7 +616,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
               ? 'Its first and its latest version Netlify photographed this year, side by side.'
               : 'The oldest and the latest version Netlify still keeps, side by side.'}
           </p>
-          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} changed={endsChanged} sameAs={endingSameAs} />
+          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} changed={endsChanged} sameAs={endingSameAs} shownLines={shownLines} />
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>

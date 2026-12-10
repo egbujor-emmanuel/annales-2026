@@ -14,6 +14,16 @@ const MAX_AI_TITLES = 2000
 const AI_BATCH = 60
 /** Classify requests in flight at once. */
 const AI_LANES = 3
+/** A batch refused by the rate limit waits out the window and tries again, at most this many times. */
+const RATE_LIMIT_RETRIES = 2
+const RATE_LIMIT_WAIT_MS = 30_000
+
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true })
+  })
+}
 
 const LABEL_TEXT: Record<TitleLabel, string> = {
   feature: 'Features',
@@ -70,7 +80,11 @@ function useLabels(deploys: readonly Deploy[], ready: boolean): Labels {
       const lane = async (): Promise<void> => {
         for (let k = next++; k < parts.length && !controller.signal.aborted; k = next++) {
           const part = parts[k]
-          const r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
+          let r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
+          for (let retry = 0; !r.ok && r.status === 429 && retry < RATE_LIMIT_RETRIES && !controller.signal.aborted; retry++) {
+            await pause(RATE_LIMIT_WAIT_MS, controller.signal)
+            r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
+          }
           if (!r.ok || r.data.labels.length !== part.length) {
             allAnswered = false
             continue

@@ -20,5 +20,6 @@ export default async (req: Request): Promise<Response> => {
 
 export const config: Config = {
   path: '/api/classify',
-  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+  // 2,000 titles in batches of 60 is 34 requests, so one heavy account fits inside a single window.
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 }

@@ -19,7 +19,7 @@ Personal fields (name, email, socials) are filled in by hand on the form and are
 ## Long answer, if the upload allows a caption
 
 Netlify Database powers three of the film's features and keeps the fourth safe.
-- **Among everyone:** your production deploys against the public sites on the start page whose kept record covers the same days, then your year compared with every builder who has opted in. Counts are stored under a salted hash. From 20 builders it’s a percentile; below that, a plain standing among the others so far.
+- **Among everyone:** your year compared with every builder who has opted in. Counts are stored under a salted hash. From 20 builders it’s a percentile; below that, a plain standing among the others so far.
 - **Public record pages** at `/r/<id>`.
 - **AI answer cache:** each pair of screenshots is paid for once.
 - **Spend ledger:** this is the safety part. It turns AI off at a ceiling before it can drain the project's credits.

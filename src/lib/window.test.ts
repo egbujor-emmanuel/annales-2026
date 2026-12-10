@@ -68,10 +68,18 @@ describe('compareWithReference', () => {
 
   it('moves the start later only as far as needed to have enough sites', () => {
     const many = Array.from({ length: 10 }, (_, i) => ref(`s${i}.io`, `2026-0${Math.min(9, i + 1)}-01`, {}))
-    const c = compareWithReference([], '2026-02-15', many, '2026-12-08')
+    const c = compareWithReference([], '2026-02-15', many, '2026-10-01')
     expect(c?.from).toBe('2026-08-01')
     expect(c?.sites).toHaveLength(8)
     expect(c?.leftOut).toBe(2)
+  })
+
+  it('never starts before the span where every reference record is dense', () => {
+    const early = Array.from({ length: 8 }, (_, i) => ref(`e${i}.io`, '2026-04-01', { '2026-05-01': 50, '2026-09-10': 2, '2026-09-09': 7 }))
+    const c = compareWithReference(['2026-03-01T10:00:00Z', '2026-09-10T10:00:00Z'], '2026-01-01', early, '2026-12-08')
+    expect(c?.from).toBe('2026-09-10')
+    expect(c?.mine).toBe(1)
+    expect(c?.sites.every((s) => s.count === 2)).toBe(true)
   })
 
   it('returns null without usable reference sites', () => {
