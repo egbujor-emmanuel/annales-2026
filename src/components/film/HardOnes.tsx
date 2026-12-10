@@ -14,9 +14,11 @@ interface HardOnesProps {
   recovery?: Deploy | null
   /** When Netlify no longer keeps the whole year: the first day it still holds, as display text. */
   since?: string | null
+  /** The same day as an ISO date, to count deploys over the same days as the failures. */
+  recordFrom?: string | null
 }
 
-export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null, since = null }: HardOnesProps) {
+export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null, since = null, recordFrom = null }: HardOnesProps) {
   const groups = groupFailures(deploys)
   const streak = summary.longestFailStreak
   const max = Math.max(1, ...groups.map((g) => g.count))
@@ -36,7 +38,7 @@ export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = nu
         <div className="space-y-8 md:col-span-5">
           <Figure
             value={summary.failed.toLocaleString('en-GB')}
-            unit={`failed ${summary.failed === 1 ? 'build' : 'builds'}, of ${plural(summary.total, 'deploy')}`}
+            unit={`failed ${summary.failed === 1 ? 'build' : 'builds'}, of ${plural(recordFrom ? deploys.filter((d) => d.created_at >= recordFrom).length : summary.total, 'deploy')}${since ? ` since ${since}` : ''}`}
             tone="sil"
           />
           {streak && streak.count > 1 && (

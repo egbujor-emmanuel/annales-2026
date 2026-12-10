@@ -47,7 +47,10 @@ export default function Judges() {
             Every number about your year is computed in your browser from your Netlify account. The cohort standing is counted in Netlify Database, and the
             comparison with the public sites uses their public deploy record. Unknown values show as a dash, never a guess.
           </li>
-          <li>Redesigns are found by a deterministic pixel comparison. The AI only picks each version’s colour scheme and layout from fixed choices; code writes the sentence, and every such sentence is marked.</li>
+          <li>
+            Redesigns are found by a deterministic pixel comparison. The AI only picks each version’s colour scheme and layout, and what changed most, from
+            fixed choices; code writes the sentence, and every such sentence is marked.
+          </li>
           <li>Percentiles appear only once 20 builders have joined; until then you see how many builders are ahead of you and behind.</li>
           <li>
             The token never reaches our functions; they refuse any request carrying one.{' '}

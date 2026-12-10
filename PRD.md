@@ -43,7 +43,7 @@ Read the relevant section before implementing. Never re-derive from memory.
 
 ## 1. Problem and promise
 
-Netlify keeps every version of every site anyone has shipped: an immutable deploy, a permanent link and a screenshot. Nobody ever showed builders that history. **ANNALES replays your 2026 on Netlify from the record Netlify already keeps.**
+Every Netlify deploy is an immutable, dated version of a site with its own link and a screenshot, kept for the site's retention period. Nobody ever showed builders that history. **ANNALES replays your 2026 on Netlify from the record Netlify already keeps.**
 
 **One line:** "Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them."
 

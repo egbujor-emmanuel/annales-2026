@@ -7,7 +7,7 @@ test.describe('start page', () => {
     const errors: string[] = []
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Netlify kept every version')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Every Netlify deploy is a dated, photographed version')
     await expect(page.getByRole('button', { name: 'Sign in with Netlify' })).toBeVisible()
     const reel = page.getByRole('region', { name: /public sites on Netlify/ })
     await expect(reel).toBeVisible()
@@ -132,7 +132,9 @@ test.describe('the film', () => {
   })
 
   test('asks to sign in again when Netlify rejects the token', async ({ page }) => {
-    await page.route('https://api.netlify.com/api/v1/**', (route) => route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' }, body: '{}' }))
+    await page.route('https://api.netlify.com/api/v1/**', (route) =>
+      route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' }, body: '{}' }),
+    )
     await signedIn(page)
     await page.goto('/year')
     await expect(page.getByText('Your Netlify sign-in has ended')).toBeVisible()

@@ -661,6 +661,10 @@
   .cal-day[data-level='4'] {
     background: #f1efe9;
   }
+  /* Days before the kept record starts: drawn faint, because what's left there is incomplete. */
+  .cal-day.is-unkept {
+    opacity: 0.4;
+  }
   .cal-day.is-failed::after {
     content: '';
     position: absolute;

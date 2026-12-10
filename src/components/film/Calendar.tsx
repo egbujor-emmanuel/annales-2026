@@ -12,6 +12,13 @@ interface CalendarProps {
 }
 
 /** Four shades for days with deploys, split at the quartiles of this year's busy days. */
+/** A month's name, with the day the kept record starts when that day falls inside the month. */
+export function monthLabel(m: number, cells: readonly DayCell[], recordFrom: string | null): string {
+  if (!recordFrom || cells.length === 0) return monthName(m)
+  const straddles = cells[0].date < recordFrom && recordFrom <= cells[cells.length - 1].date
+  return straddles ? `${monthName(m)} (from ${Number(recordFrom.slice(8))} ${monthName(m)})` : monthName(m)
+}
+
 export function levelsFor(days: readonly DayCell[]): (count: number) => 0 | 1 | 2 | 3 | 4 {
   const busy = days
     .map((d) => d.deploys)
@@ -106,7 +113,7 @@ export function Calendar({ days, run, busiestMonth, recordFrom = null }: Calenda
                     key={c.date}
                     data-date={c.date}
                     data-level={level(c.deploys)}
-                    className={`cal-day${c.failed > 0 ? ' is-failed' : ''}${inRun(c.date) ? ' is-run' : ''}`}
+                    className={`cal-day${c.failed > 0 ? ' is-failed' : ''}${inRun(c.date) ? ' is-run' : ''}${recordFrom && c.date < recordFrom ? ' is-unkept' : ''}`}
                   >
                     {view.closeUp && (
                       <>
@@ -143,6 +150,11 @@ export function Calendar({ days, run, busiestMonth, recordFrom = null }: Calenda
         <span className="flex items-center gap-[8px]">
           <span className="cal-day is-failed" data-level={0} /> A build failed that day
         </span>
+        {recordFrom && (
+          <span className="flex items-center gap-[8px]">
+            <span className="cal-day is-unkept" data-level={2} /> Before Netlify’s kept record starts
+          </span>
+        )}
         {run && run.length > 1 && (
           <span className="flex items-center gap-[8px]">
             <span className="cal-day is-run" data-level={0} /> Your longest run
@@ -166,7 +178,7 @@ export function Calendar({ days, run, busiestMonth, recordFrom = null }: Calenda
               const unknown = recordFrom !== null && cells.length > 0 && cells[cells.length - 1].date < recordFrom
               return (
                 <tr key={m}>
-                  <th scope="row">{monthName(m)}</th>
+                  <th scope="row">{monthLabel(m, cells, recordFrom)}</th>
                   <td>{unknown ? '—' : cells.filter((c) => c.deploys > 0).length}</td>
                   <td>{unknown ? '—' : cells.reduce((n, c) => n + c.deploys, 0)}</td>
                   <td>{unknown ? '—' : cells.reduce((n, c) => n + c.failed, 0)}</td>

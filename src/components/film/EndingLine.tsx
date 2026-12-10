@@ -10,6 +10,8 @@ interface EndingLineProps {
   after: string
   /** The pixel verdict on this pair: undefined while comparing, null when it couldn't be compared. */
   changed: boolean | null | undefined
+  /** When this exact pair is a redesign already shown above: that redesign's date, so the ending points back instead of repeating it. */
+  sameAs?: string | null
 }
 
 /**
@@ -17,7 +19,7 @@ interface EndingLineProps {
  * decides whether it changed; only then is AI Gateway's vision model asked to describe the change. When the two
  * look alike the act says so in plain words and nothing is spent.
  */
-export function EndingLine({ before, after, changed }: EndingLineProps) {
+export function EndingLine({ before, after, changed, sameAs = null }: EndingLineProps) {
   if (changed === undefined) {
     return (
       <p className="entry mt-8 text-cinis" role="status">
@@ -28,6 +30,7 @@ export function EndingLine({ before, after, changed }: EndingLineProps) {
   if (changed === false) {
     return <p className="entry mt-8 !max-w-[46ch]">Side by side the layout is the same: no change between them was big enough to count as a redesign.</p>
   }
+  if (sameAs) return <p className="entry mt-8 !max-w-[46ch]">These two are the redesign of {sameAs} shown above: the only change big enough to count.</p>
   return <Described before={before} after={after} />
 }
 

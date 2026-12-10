@@ -1,7 +1,7 @@
 {
   "name": "Annales",
   "short_name": "Annales",
-  "description": "Netlify kept every version of everything you shipped this year. Annales plays it back.",
+  "description": "Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#101211",

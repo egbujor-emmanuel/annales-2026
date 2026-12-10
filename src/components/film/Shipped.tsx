@@ -147,12 +147,12 @@ export function Shipped({ deploys, summary, complete }: ShippedProps) {
               <p className="mt-5 text-cap text-cinis">
                 From {plural(labels.titled, 'titled deploy')}.
                 {labels.unsorted > 0
-                  ? ` ${plural(labels.unsorted, 'title')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.`
+                  ? ` ${plural(labels.unsorted, 'deploy')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.`
                   : ''}{' '}
-                Common patterns are sorted by rules
+                {labels.titled - labels.byAi - labels.unsorted > 0 ? 'Common patterns are sorted by rules' : 'None matched the built-in rules'}
                 {labels.byAi > 0 ? (
                   <>
-                    ; {plural(labels.byAi, 'deploy')} by AI.{' '}
+                    ; {plural(labels.byAi, 'deploy')} {labels.titled - labels.byAi - labels.unsorted > 0 ? 'by AI' : 'were sorted by AI'}.{' '}
                     <Link href="/how#ai" className="link">
                       How
                     </Link>

@@ -36,7 +36,7 @@ Every Netlify deploy is immutable. It keeps its own address, its build record an
 2. **It started on…** The first version Netlify photographed this year, with its commit title.
 3. **The reel.** Your busiest site that Netlify photographed (it says so when that isn’t your busiest overall), version by version, in a 3D lens reel; each frame opens at its own deploy address.
 4. **The year in days.** Every day as a calendar: how many deploys, which days a build failed, your longest run, your busiest day quoted from its real commit titles. A year that fits in a month or two is drawn close-up, with each day's deploy count.
-5. **The redesigns.** A Web Worker compares each version of that site with the one before it (up to 160 screenshots, sampled evenly) in your browser and stops on the biggest visual changes. A vision model reads the colour scheme and layout of both versions from fixed choices, and code writes the sentence. Every version Netlify still keeps opens at its own address.
+5. **The redesigns.** A Web Worker compares each version of that site with the one before it (up to 160 screenshots, sampled evenly) in your browser and stops on the biggest visual changes. A vision model reads the colour scheme and layout of both versions, and what changed most, from fixed choices, and code writes the sentence. Every version Netlify still keeps opens at its own address.
 6. **What you shipped.** Deploy titles sorted into features, fixes, content and the rest (rules first, then AI for the leftovers); the busiest month; deploys between midnight and 5 a.m.; build hours; deploys made by Netlify Agent Runners.
 7. **The hard ones.** Failed builds grouped by cause, the longest losing streak, and the deploy that got it building again. Cancelled builds aren't counted as failures.
 8. **Your team.** Who shipped what, from your team's member list and Git committers. Names never leave the browser.
@@ -47,7 +47,7 @@ Every Netlify deploy is immutable. It keeps its own address, its build record an
 ## Why Netlify Database and AI Gateway are essential
 
 - **Netlify Database** holds the cohort that makes "among everyone" possible, the AI answer cache that keeps each screenshot pair from being paid for twice, the record pages, and the spend ledger that switches AI off before it can drain the project. Four tables, versioned migrations in [`netlify/database/migrations`](netlify/database/migrations). Without it there's no comparison, no sharing and no safe AI.
-- **AI Gateway** reads the colour scheme and layout of both versions of each redesign, and of your site's first and latest version (the film's ending), from fixed choices that code turns into one sentence, and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
+- **AI Gateway** reads the colour scheme and layout of both versions, and what changed most, for each redesign and for your site's first and latest version (the film's ending), from fixed choices that code turns into one sentence, and typed labels for deploy titles the rules can't sort (`gpt-5.4-nano`, structured output). The model never computes a number: counts, streaks, percentiles and the redesign ranking are deterministic code.
 
 ## Architecture
 

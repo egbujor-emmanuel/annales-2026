@@ -26,7 +26,7 @@ Netlify Database powers three of the film's features and keeps the fourth safe.
 
 The schema ships as versioned migrations applied on deploy.
 
-AI Gateway reads each detected redesign (a vision model picks the colour scheme and layout of two of Netlify's own deploy screenshots from fixed choices, and code writes the sentence), and labels deploy titles that rules can't sort. Every number in the film is computed by code; the model only reads.
+AI Gateway reads each detected redesign (a vision model picks the colour scheme and layout of two of Netlify's own deploy screenshots, and what changed most, from fixed choices, and code writes the sentence), and labels deploy titles that rules can't sort. Every number in the film is computed by code; the model only reads.
 
 ## Before pressing submit
 

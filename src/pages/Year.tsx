@@ -204,6 +204,12 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
   // verdict, so they can't disagree, and the model is only asked to describe a change the pixels confirmed.
   const endingPair = useMemo(() => (ending ? [ending.first, ending.last] : []), [ending])
   const endsChanged = changeVerdict(useRedesigns(endingPair, 1))
+  // When the ending's pair is exactly a redesign already shown, the ending points back to it instead of repeating it.
+  const endingRedesign =
+    ending && main && ending.siteId === main.site.id && redesigns.status === 'done'
+      ? redesigns.redesigns.find((r) => r.beforeId === ending.first.id && r.afterId === ending.last.id)
+      : undefined
+  const endingSameAs = endingRedesign && ending ? dayMonth(ending.last.createdAt, OFFSET) : null
   // Sites, the reel and the calendar's close-up arrive while the film plays and change the page's height, so every
   // scroll trigger below them is re-measured once things settle.
   useEffect(() => {
@@ -335,6 +341,8 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     Date.now(),
   )
   const recordFromText = dayMonth(`${record.from}T12:00:00Z`, 0)
+  const endingCreated = ending ? (sites.get(ending.siteId)?.created_at ?? '') : ''
+  const endingWhole = record.wholeYear || endingCreated >= record.from
   const recordNote = record.wholeYear
     ? null
     : `Netlify keeps deploys for ${record.days} days, so this record runs from ${recordFromText}; older deploys aren’t kept, apart from each site’s published deploy and its latest successful deploy on each branch.`
@@ -387,8 +395,13 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             : ''
       }.`
     : null
+  const runReachesBack = run !== null && !record.wholeYear && run.startDate < record.from
   const runLine =
-    run && run.length > 1 ? `Your longest run was ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.` : null
+    run && run.length > 1
+      ? runReachesBack
+        ? `Your longest run in what Netlify keeps was at least ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.`
+        : `Your longest run was ${plural(run.length, 'day')} in a row, ${isoDay(run.startDate)} to ${isoDay(run.endDate)}.`
+      : null
 
   // What was read from Netlify: inside the tunnel's first screen when there is one, so the opening shot carries it.
   const readStatus = (
@@ -541,6 +554,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         offsetMinutes={OFFSET}
         recovery={recovery}
         since={record.wholeYear ? null : recordFromText}
+        recordFrom={record.wholeYear ? null : record.from}
       />
       <Team deploys={allDeploys} members={members} membersFailed={membersFailed} accounts={load.accounts} />
       <Cohort
@@ -567,11 +581,11 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
             And here’s where <SiteName name={siteName(ending.siteId)} /> ended up, on {dayMonth(ending.last.createdAt, OFFSET)}.
           </h2>
           <p className="act-sub">
-            {record.wholeYear
+            {endingWhole
               ? 'Its first and its latest version Netlify photographed this year, side by side.'
               : 'The oldest and the latest version Netlify still keeps, side by side.'}
           </p>
-          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} changed={endsChanged} />
+          <EndingLine before={ending.first.screenshot} after={ending.last.screenshot} changed={endsChanged} sameAs={endingSameAs} />
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {[ending.first, ending.last].map((c, i) => (
               <figure key={c.id}>
@@ -586,9 +600,10 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
                   />
                 </div>
                 <figcaption className="mt-3">
-                  <span className="font-semibold">{i === 0 ? (record.wholeYear ? 'First' : 'Oldest kept') : 'Latest'}</span>
+                  <span className="font-semibold">{i === 0 ? (endingWhole ? 'First' : 'Oldest kept') : 'Latest'}</span>
                   <span className="text-cinis">
                     , {dayMonth(c.createdAt, OFFSET)}
+                    {CONTEXT_NOTE[c.context] ?? ''}
                     {quoted(c.title) ? `: ${quoted(c.title)}` : ''}
                   </span>
                 </figcaption>
@@ -616,6 +631,9 @@ function Body({ state, onSignOut }: { state: YearState; onSignOut: () => void })
   if (state.status === 'loading') return <Opening load={state.load} latest={state.load?.reading ?? state.load?.siteYears[0]} />
   return <Film load={state.load} members={state.members} membersFailed={state.membersFailed} complete={state.complete} onSignOut={onSignOut} />
 }
+
+/** Shown after an ending frame's date when it isn't a production deploy, since the reel plays production only. */
+const CONTEXT_NOTE: Readonly<Record<string, string>> = { 'deploy-preview': ' (deploy preview)', 'branch-deploy': ' (branch deploy)' }
 
 export default function Year() {
   const { state, signOut } = useYear(YEAR)
