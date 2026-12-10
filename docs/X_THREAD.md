@@ -1,47 +1,53 @@
 # X posts for Annales
 
-Written for builders on X who deploy to Netlify. Post from your own account after the form is submitted. Attach the walkthrough video (or the GIF/still noted per post) where marked. Tagging @Netlify is optional; the rules don't require it.
+Written for builders on X who deploy to Netlify. Post from your own account after the form is submitted. The event page asks entrants to share with **#NetlifyUnwrapped**; the official account is **@Netlify**. Every post is under 280 characters.
 
-## Option A: thread (6 posts)
+## Thread (4 posts)
 
-**1** (attach the walkthrough video)
-Every time you deploy to Netlify, it keeps a dated screenshot of how your site looked.
+**1/4** (attach the walkthrough video)
+```
+Netlify keeps a dated screenshot of every deploy you make. Almost nobody looks at them.
 
-Nobody ever looks at them.
-
-I built Annales for Netlify Unwrapped. Sign in and it plays your year back from those deploys, as a short film.
-https://annales-app.netlify.app
-
-**2** (attach deck/img/redesign.jpg)
-It finds your redesigns on its own. A Web Worker compares every version of your busiest site with the one before it, pixel by pixel, in your browser.
-
-The biggest jumps are shown before and after, and AI Gateway reads what changed.
-
-**3**
-The model never writes a number. A vision model picks each version's colour scheme and layout from fixed choices, code writes the sentence, and the answer is cached in Netlify Database so the same pair is never paid for twice.
-
-Counts, streaks and rankings are plain code.
-
-**4** (attach deck/img/heavy.jpg)
-Then a calendar of every day you shipped, what you shipped (features, fixes, content), the builds that broke and the deploy that fixed them, and your first and latest versions side by side.
-
-Tested on an account with 4,269 deploys. It paces itself under Netlify's rate limit.
-
-**5**
-Your token stays in your browser tab. Annales's own functions refuse any request that carries one, and that rule has its own tests.
-
-Netlify only keeps deploys for each site's retention period, so the film says where your record starts instead of pretending it's the whole year.
-
-**6**
-Opt in and your year sits beside every other builder who has used it, stored in Netlify Database. Percentiles start at 20 builders; below that it tells you how many are ahead and behind.
-
-Code: https://github.com/egbujor-emmanuel/annales-2026
-
-## Option B: single post
-
-Netlify keeps a dated screenshot of every deploy you make. Annales plays your 2026 back from them: a film of your sites, the redesigns it found by pixel (read by AI Gateway), every day you shipped, and the builds that broke. Your token never leaves your browser.
+So I built Annales for @Netlify's #NetlifyUnwrapped: it plays your 2026 back from those deploys, as a film.
 
 https://annales-app.netlify.app
+
+How it works 🧵👇
+```
+
+**2/4** (attach deck/img/redesign.jpg)
+```
+2/ It finds your redesigns by itself. A Web Worker compares every version of your busiest site, pixel by pixel, in your browser.
+
+Then a vision model through @Netlify AI Gateway says what changed. It only picks from fixed choices, and code writes the sentence.
+```
+
+**3/4** (attach deck/img/heavy.jpg)
+```
+3/ Then every day you shipped as a calendar, what you shipped, the builds that broke and the deploy that fixed them, and your first and latest versions side by side.
+
+Tested on an account with 4,269 deploys. Your token never leaves your browser tab.
+```
+
+**4/4**
+```
+4/ Opt in to set your year beside other builders, kept in Netlify Database, which also caches every AI answer and turns AI off at a spending ceiling.
+
+Live: https://annales-app.netlify.app
+Code + 2-min walkthrough: https://github.com/egbujor-emmanuel/annales-2026
+
+#NetlifyUnwrapped
+```
+
+## Single post
+
+```
+Netlify keeps a dated screenshot of every deploy you make. Annales plays your 2026 back from them: your sites as a film, the redesigns it finds by pixel, every day you shipped and the builds that broke.
+
+Built for @Netlify's #NetlifyUnwrapped.
+
+https://annales-app.netlify.app
+```
 
 ## Notes
 
