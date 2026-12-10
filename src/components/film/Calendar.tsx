@@ -65,7 +65,8 @@ export function Calendar({ days, run, busiestMonth, recordFrom = null }: Calenda
         busy,
         { opacity: 0, scale: 0.4 },
         {
-          opacity: 1,
+          // Days before the kept record end faint, matching the legend, instead of the tween's full strength.
+          opacity: (_i: number, el: HTMLElement) => (el.classList.contains('is-unkept') ? 0.4 : 1),
           scale: 1,
           duration: 0.35,
           ease: 'power2.out',
@@ -176,12 +177,13 @@ export function Calendar({ days, run, busiestMonth, recordFrom = null }: Calenda
           <tbody>
             {months.map((cells, m) => {
               const unknown = recordFrom !== null && cells.length > 0 && cells[cells.length - 1].date < recordFrom
+              const kept = recordFrom ? cells.filter((c) => c.date >= recordFrom) : cells
               return (
                 <tr key={m}>
                   <th scope="row">{monthLabel(m, cells, recordFrom)}</th>
-                  <td>{unknown ? '—' : cells.filter((c) => c.deploys > 0).length}</td>
-                  <td>{unknown ? '—' : cells.reduce((n, c) => n + c.deploys, 0)}</td>
-                  <td>{unknown ? '—' : cells.reduce((n, c) => n + c.failed, 0)}</td>
+                  <td>{unknown ? '—' : kept.filter((c) => c.deploys > 0).length}</td>
+                  <td>{unknown ? '—' : kept.reduce((n, c) => n + c.deploys, 0)}</td>
+                  <td>{unknown ? '—' : kept.reduce((n, c) => n + c.failed, 0)}</td>
                 </tr>
               )
             })}

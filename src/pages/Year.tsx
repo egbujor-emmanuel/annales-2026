@@ -341,20 +341,30 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
     Date.now(),
   )
   const recordFromText = dayMonth(`${record.from}T12:00:00Z`, 0)
+  // Netlify deletes failed builds sooner than others: after 30 days on Free and Starter teams, 90 on paid ones.
+  const cleanupWindow = load.accounts.some((a) => /free|starter|personal/i.test(a.type_name ?? '')) ? 30 : 90
+  const shownFrom = Date.parse(`${record.wholeYear ? `${YEAR}-01-01` : record.from}T00:00:00Z`)
+  const failureCleanup = Date.now() - shownFrom > cleanupWindow * 86_400_000 ? cleanupWindow : null
   const endingCreated = ending ? (sites.get(ending.siteId)?.created_at ?? '') : ''
   const endingWhole = record.wholeYear || endingCreated >= record.from
   const recordNote = record.wholeYear
     ? null
-    : `Netlify keeps deploys for ${record.days} days, so this record runs from ${recordFromText}; older deploys aren’t kept, apart from each site’s published deploy and its latest successful deploy on each branch.`
+    : `Netlify reports a ${record.days}-day retention for these sites, so this record runs from ${recordFromText}; older deploys aren’t kept, apart from each site’s published deploy and its latest successful deploy on each branch.`
   // Sites touched this year whose only deploys were cancelled, skipped or still building.
   const unfinished = Math.max(0, load.sitesRead - load.sitesSkipped - load.sitesFailed - siteYears.length)
   const productionDates = allDeploys.filter((d) => d.context === 'production' && d.state === 'ready').map((d) => d.created_at)
+  const topCount = siteYears[0]?.deploys.length ?? 0
+  const leaders = siteYears.filter((s) => s.deploys.length === topCount).map((s) => s.site.name)
+  const leaderText = leaders.length > 2 ? `${leaders.length} sites tied for the most` : `${leaders.join(' and ')} got the most`
+  const deployed = record.wholeYear
+    ? `You deployed ${plural(summary.total, 'time')}`
+    : `Netlify still keeps ${plural(summary.total, 'deploy')} of yours this year`
   const opening =
     siteYears.length > 1
-      ? `You deployed ${plural(summary.total, 'time')} across ${plural(siteYears.length, 'site')}. ${siteYears[0].site.name} got the most.`
+      ? `${deployed} across ${plural(siteYears.length, 'site')}. ${leaderText}.`
       : load.sitesActive === 1
-        ? `You deployed ${plural(summary.total, 'time')} this year, all to ${siteYears[0].site.name}.`
-        : `You deployed ${plural(summary.total, 'time')} this year. ${siteYears[0].site.name} is the only site with finished builds Annales could read.`
+        ? `${deployed}${record.wholeYear ? ' this year' : ''}, all to ${siteYears[0].site.name}.`
+        : `${deployed}${record.wholeYear ? ' this year' : ''}. ${siteYears[0].site.name} is the only site with finished builds Annales could read.`
 
   // When the busiest site has no photographs the reel follows another one, and says so instead of switching silently.
   const busiestSite = siteYears[0]
@@ -465,7 +475,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
                   : 'The oldest version Netlify still has a photograph of.'
                 : first.siteId === opener.site_id
                   ? `${record.wholeYear ? 'Netlify first photographed it on' : 'The oldest photograph Netlify keeps of it is from'} ${dayMonth(first.createdAt, OFFSET)}; that’s the picture here.`
-                  : `That deploy has no photograph. ${record.wholeYear ? 'Netlify’s first of the year came on' : 'The oldest photograph Netlify keeps is from'} ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
+                  : `That deploy has no photograph. ${record.wholeYear ? 'Netlify’s first photograph of the year came on' : 'The oldest photograph Netlify keeps is from'} ${dayMonth(first.createdAt, OFFSET)}, from ${siteName(first.siteId)}.`}
             </p>
           </div>
           <figure className="md:col-span-8">
@@ -522,7 +532,8 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
       >
         <div className={closeUp ? 'lg:col-span-5' : undefined}>
           <h2 id="days-h" className="act-line">
-            You shipped on {plural(summary.activeDays, 'day')}.
+            You shipped on {plural(summary.activeDays, 'day')}
+            {record.wholeYear ? '' : ' that Netlify still has a record of'}.
           </h2>
           <div className="act-sub space-y-2">
             {runLine && <p>{runLine}</p>}
@@ -555,6 +566,7 @@ function Film({ load, members, membersFailed, complete, onSignOut }: FilmProps) 
         recovery={recovery}
         since={record.wholeYear ? null : recordFromText}
         recordFrom={record.wholeYear ? null : record.from}
+        cleanupDays={failureCleanup}
       />
       <Team deploys={allDeploys} members={members} membersFailed={membersFailed} accounts={load.accounts} />
       <Cohort

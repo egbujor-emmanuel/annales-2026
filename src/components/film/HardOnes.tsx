@@ -1,6 +1,6 @@
 import { cleanTitle, dayMonth, plural } from '../../lib/chronicle'
 import { commitHeadline } from '../../lib/reel'
-import { CAUSE_TEXT, groupFailures } from '../../lib/failures'
+import { CAUSE_TEXT, groupFailures, isFailure } from '../../lib/failures'
 import type { Deploy, Site } from '../../lib/types'
 import type { YearSummary } from '../../lib/year'
 import { Chapter, Figure } from './Chapter'
@@ -16,29 +16,45 @@ interface HardOnesProps {
   since?: string | null
   /** The same day as an ISO date, to count deploys over the same days as the failures. */
   recordFrom?: string | null
+  /** Netlify's separate cleanup of failed builds (30 days on Free and Starter, 90 on paid), when it is shorter than the span shown. */
+  cleanupDays?: number | null
 }
 
-export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null, since = null, recordFrom = null }: HardOnesProps) {
-  const groups = groupFailures(deploys)
+export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = null, since = null, recordFrom = null, cleanupDays = null }: HardOnesProps) {
+  // When Netlify no longer keeps the whole year, the act counts only the days it keeps, by the same local day the calendar uses.
+  const localDay = (iso: string): string => new Date(Date.parse(iso) + offsetMinutes * 60_000).toISOString().slice(0, 10)
+  const scoped = recordFrom ? deploys.filter((d) => localDay(d.created_at) >= recordFrom) : deploys
+  const failed = recordFrom ? scoped.filter(isFailure).length : summary.failed
+  const total = recordFrom ? scoped.length : summary.total
+  const groups = groupFailures(scoped)
   const streak = summary.longestFailStreak
   const max = Math.max(1, ...groups.map((g) => g.count))
 
-  if (summary.failed === 0) {
+  if (failed === 0) {
     return (
-      <Chapter id="hard-ones" title={since ? `No failed build on record since ${since}.` : 'Not one build failed this year.'}>
+      <Chapter
+        id="hard-ones"
+        title={since ? `No failed build on record since ${since}.` : cleanupDays ? 'No failed build on record this year.' : 'Not one build failed this year.'}
+      >
         <p className="mt-4 text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>
+        {cleanupDays && (
+          <p className="mt-3 text-cap text-cinis">
+            Netlify clears failed builds after {cleanupDays} days on {cleanupDays === 30 ? 'Free and Starter teams' : 'paid teams'}, so older failures may be
+            missing from this count.
+          </p>
+        )}
       </Chapter>
     )
   }
 
   const streakSite = streak ? (sites.get(streak.siteId)?.name ?? 'one site') : null
   return (
-    <Chapter id="hard-ones" title={`${plural(summary.failed, 'build')} broke ${since ? `since ${since}` : 'along the way'}.`}>
+    <Chapter id="hard-ones" title={`${plural(failed, 'failed build')} on record ${since ? `since ${since}` : 'this year'}.`}>
       <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="space-y-8 md:col-span-5">
           <Figure
-            value={summary.failed.toLocaleString('en-GB')}
-            unit={`failed ${summary.failed === 1 ? 'build' : 'builds'}, of ${plural(recordFrom ? deploys.filter((d) => d.created_at >= recordFrom).length : summary.total, 'deploy')}${since ? ` since ${since}` : ''}`}
+            value={failed.toLocaleString('en-GB')}
+            unit={`failed ${failed === 1 ? 'build' : 'builds'}, of ${plural(total, 'deploy')}${since ? ` since ${since}` : ''}`}
             tone="sil"
           />
           {streak && streak.count > 1 && (
@@ -52,6 +68,12 @@ export function HardOnes({ deploys, summary, sites, offsetMinutes, recovery = nu
             <p className="measure">The deploy that got it building again: “{cleanTitle(commitHeadline(recovery.title))}”.</p>
           )}
           <p className="text-cap text-cinis">Cancelled and skipped builds aren’t counted as failures.</p>
+          {cleanupDays && (
+            <p className="mt-3 text-cap text-cinis">
+              Netlify clears failed builds after {cleanupDays} days on {cleanupDays === 30 ? 'Free and Starter teams' : 'paid teams'}, so older failures may be
+              missing from this count.
+            </p>
+          )}
         </div>
         <div className="md:col-span-6 md:col-start-7">
           <h3 className="text-body font-semibold">Why they failed</h3>

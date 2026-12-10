@@ -46,9 +46,9 @@ export default function How() {
           <p>
             Two places, both through Netlify AI Gateway, and only to write words. A small vision model looks at the before and after screenshots of each
             redesign, and the first and latest versions in the ending. It only picks from fixed choices (each version’s colour scheme and layout, and what
-            changed most), so it can’t name anything that isn’t on the page; code turns those choices into the sentence you read, marked Read by AI. Deploy titles that the built-in rules can’t
-            sort are labelled too: the 240 most common, in small batches. Each answered title is cached, so asking about it again costs nothing. Every number,
-            ranking and comparison is computed by code, never by the model.
+            changed most), so it can’t name anything that isn’t on the page; code turns those choices into the sentence you read, marked Read by AI. Deploy
+            titles that the built-in rules can’t sort are labelled too: every distinct one (up to 2,000), in small batches. Each answered title is cached, so
+            asking about it again costs nothing. Every number, ranking and comparison is computed by code, never by the model.
           </p>
           <p>
             Answers are cached in Netlify Database by a hash of their input, so a question that was already answered is not paid for again. Failed calls are

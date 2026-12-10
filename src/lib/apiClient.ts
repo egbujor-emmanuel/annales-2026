@@ -4,6 +4,17 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
+/** Longer than any of our functions may run; a request still open after this has stalled and is given up. */
+export const API_TIMEOUT_MS = 45_000
+
+/** The caller's signal joined with the timeout, so either one cancels the request. */
+function withTimeout(signal: AbortSignal | undefined, ms: number): AbortSignal | undefined {
+  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return signal
+  const timeout = AbortSignal.timeout(ms)
+  if (!signal) return timeout
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal
+}
+
 /**
  * Calls our own /api/* functions. It never sees the Netlify token: it only sends JSON bodies built from
  * aggregates, with no credentials and no Authorization header (invariant 1, see THREAT_MODEL.md).
@@ -21,7 +32,7 @@ export async function callApi<S extends z.ZodType>(
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'omit',
-      signal,
+      signal: withTimeout(signal, API_TIMEOUT_MS),
     })
     const json: unknown = await res.json().catch(() => null)
     if (!res.ok) {

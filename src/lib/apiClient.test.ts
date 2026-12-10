@@ -17,9 +17,48 @@ describe('callApi (invariant 1)', () => {
 
   it('reports server errors, bad shapes and network failures without throwing', async () => {
     const schema = z.object({ ok: z.boolean() })
-    expect(await callApi('/api/x', schema, undefined, async () => new Response('{"error":"ai_paused"}', { status: 503 }))).toEqual({ ok: false, status: 503, error: 'ai_paused' })
-    expect(await callApi('/api/x', schema, undefined, async () => new Response('{"nope":1}', { status: 200 }))).toEqual({ ok: false, status: 200, error: 'bad_response' })
+    expect(await callApi('/api/x', schema, undefined, async () => new Response('{"error":"ai_paused"}', { status: 503 }))).toEqual({
+      ok: false,
+      status: 503,
+      error: 'ai_paused',
+    })
+    expect(await callApi('/api/x', schema, undefined, async () => new Response('{"nope":1}', { status: 200 }))).toEqual({
+      ok: false,
+      status: 200,
+      error: 'bad_response',
+    })
     expect(await callApi('/api/x', schema, undefined, async () => Promise.reject(new Error('down')))).toEqual({ ok: false, status: 0, error: 'network' })
+  })
+
+  it('always sends a signal, so a stalled request is given up instead of hanging forever', async () => {
+    let seen: AbortSignal | null | undefined
+    const caller = new AbortController()
+    await callApi(
+      '/api/x',
+      z.object({ ok: z.boolean() }),
+      undefined,
+      async (_url, init) => {
+        seen = init?.signal
+        return new Response('{"ok":true}', { status: 200 })
+      },
+      caller.signal,
+    )
+    expect(seen).toBeInstanceOf(AbortSignal)
+    caller.abort()
+    expect(seen?.aborted).toBe(true)
+  })
+
+  it('reports a request that ends by abort as a network failure', async () => {
+    const res = await callApi(
+      '/api/x',
+      z.object({ ok: z.boolean() }),
+      undefined,
+      (_url, init) => {
+        return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('timed out', 'TimeoutError'))))
+      },
+      AbortSignal.timeout(20),
+    )
+    expect(res).toEqual({ ok: false, status: 0, error: 'network' })
   })
 
   it('digests account ids order-independently', async () => {

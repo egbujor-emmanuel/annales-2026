@@ -16,12 +16,32 @@ export type FramesMessage =
   | { type: 'error'; reason: 'no_offscreen_canvas' | 'worker_crash' }
 
 const CONCURRENCY = 4
+/** A screenshot that hasn't arrived by then is retried once, then counted as unreadable, so the act always finishes. */
+const FRAME_TIMEOUT_MS = 15_000
+const FRAME_ATTEMPTS = 2
+
+async function fetchBlob(url: string): Promise<Blob | null> {
+  for (let attempt = 0; attempt < FRAME_ATTEMPTS; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), FRAME_TIMEOUT_MS)
+    try {
+      const res = await fetch(url, { mode: 'cors', credentials: 'omit', signal: controller.signal })
+      if (res.ok) return await res.blob()
+      if (res.status < 500) return null
+    } catch {
+      // Timed out or the network dropped: try again, or give up after the last attempt.
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return null
+}
 
 async function readFrame(id: string, url: string): Promise<Frame | null> {
   try {
-    const res = await fetch(url, { mode: 'cors', credentials: 'omit' })
-    if (!res.ok) return null
-    const bitmap = await createImageBitmap(await res.blob(), { resizeWidth: FRAME_W, resizeHeight: FRAME_H, resizeQuality: 'medium' })
+    const blob = await fetchBlob(url)
+    if (!blob) return null
+    const bitmap = await createImageBitmap(blob, { resizeWidth: FRAME_W, resizeHeight: FRAME_H, resizeQuality: 'medium' })
     const canvas = new OffscreenCanvas(FRAME_W, FRAME_H)
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return null

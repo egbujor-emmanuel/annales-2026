@@ -9,8 +9,11 @@ import { Link } from '../../router'
 import { Chapter } from './Chapter'
 
 /** The most frequent unsorted titles go to the model first, in requests of AI_BATCH (the API's limit). */
-const MAX_AI_TITLES = 240
+/** Every distinct title the rules can't place is asked about; this only bounds a pathological account. */
+const MAX_AI_TITLES = 2000
 const AI_BATCH = 60
+/** Classify requests in flight at once. */
+const AI_LANES = 3
 
 const LABEL_TEXT: Record<TitleLabel, string> = {
   feature: 'Features',
@@ -60,21 +63,27 @@ function useLabels(deploys: readonly Deploy[], ready: boolean): Labels {
     }
     const ask = async (): Promise<boolean> => {
       let allAnswered = true
-      for (let i = 0; i < unknown.length; i += AI_BATCH) {
-        const part = unknown.slice(i, i + AI_BATCH)
-        const r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
-        if (controller.signal.aborted) return false
-        if (!r.ok || r.data.labels.length !== part.length) {
-          allAnswered = false
-          continue
+      const parts: string[][] = []
+      for (let i = 0; i < unknown.length; i += AI_BATCH) parts.push(unknown.slice(i, i + AI_BATCH))
+      let next = 0
+      // A few requests at a time: a heavy account's titles arrive in seconds, well inside the endpoint's rate limit.
+      const lane = async (): Promise<void> => {
+        for (let k = next++; k < parts.length && !controller.signal.aborted; k = next++) {
+          const part = parts[k]
+          const r = await callApi('/api/classify', classifyResponse, { titles: part }, undefined, controller.signal)
+          if (!r.ok || r.data.labels.length !== part.length) {
+            allAnswered = false
+            continue
+          }
+          part.forEach((t, j) => {
+            const l = r.data.labels[j]
+            if (l) known.current.set(t, l)
+            else allAnswered = false
+          })
         }
-        part.forEach((t, j) => {
-          const l = r.data.labels[j]
-          if (l) known.current.set(t, l)
-          else allAnswered = false
-        })
       }
-      return allAnswered
+      await Promise.all(Array.from({ length: Math.min(AI_LANES, parts.length) }, lane))
+      return !controller.signal.aborted && allAnswered
     }
     void ask().then((allAnswered) => finish(!allAnswered))
     return () => controller.abort()
@@ -147,7 +156,7 @@ export function Shipped({ deploys, summary, complete }: ShippedProps) {
               <p className="mt-5 text-cap text-cinis">
                 From {plural(labels.titled, 'titled deploy')}.
                 {labels.unsorted > 0
-                  ? ` ${plural(labels.unsorted, 'deploy')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.`
+                  ? ` ${plural(labels.unsorted, 'deploy')} ${labels.unsorted === 1 ? 'wasn’t' : 'weren’t'} sorted (${labels.aiFailed ? 'the AI didn’t answer this time' : `the AI is asked about the ${MAX_AI_TITLES.toLocaleString('en-GB')} most common titles`}) and ${labels.unsorted === 1 ? 'is' : 'are'} counted as Other.`
                   : ''}{' '}
                 {labels.titled - labels.byAi - labels.unsorted > 0 ? 'Common patterns are sorted by rules' : 'None matched the built-in rules'}
                 {labels.byAi > 0 ? (

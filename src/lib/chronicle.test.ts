@@ -58,7 +58,9 @@ describe('referenceLine', () => {
     expect(referenceLine({ ...c, mine: 5000 })).toMatch(/more than all 3 public open-source sites on the start page over the same days\./)
   })
   it('says why sites are left out', () => {
-    expect(referenceLine({ ...c, mine: 1, leftOut: 1 })).toMatch(/One more site is left out because Netlify’s kept record of it starts later\.$/)
+    expect(referenceLine({ ...c, mine: 1, leftOut: 1 })).toMatch(
+      / The other one is left out because Netlify’s kept record of it starts later\.$/,
+    )
   })
   it('says nothing without sites to compare with', () => {
     expect(referenceLine({ ...c, mine: 1, sites: [] })).toBeNull()

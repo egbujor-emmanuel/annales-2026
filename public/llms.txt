@@ -9,7 +9,7 @@ Annales signs a visitor in with Netlify OAuth (implicit grant; the token stays i
 - Reel: the busiest photographed site version by version, from Netlify's own deploy screenshots.
 - The year in days: a calendar of every day (deploys, failed builds, longest run, busiest day with its commit titles).
 - Redesigns: a deterministic perceptual diff (Web Worker, 48x30 grayscale, block means + tone histogram distance) finds the biggest visual changes; a vision model (gpt-5.4-nano via Netlify AI Gateway) picks both versions' colour scheme and layout, and what changed most, from fixed choices, and code writes one sentence per change. Each deploy Netlify still keeps opens at its own address, as it was.
-- What you shipped: deploy titles sorted by rules first, then the 240 most common leftovers by AI in small cached batches; busiest month, night deploys, build time, Agent Runner deploys.
+- What you shipped: deploy titles sorted by rules first, then every distinct leftover title (up to 2,000) by AI in small cached batches; busiest month, night deploys, build time, Agent Runner deploys.
 - The hard ones: failed builds grouped by cause (cancelled builds excluded), longest failure streak and the deploy that ended it.
 - Ending: the first and latest versions of the year side by side.
 - Among everyone: production deploys against the public reference sites whose kept record covers the same days, then an opt-in cohort from Netlify Database: a plain standing below 20 builders, percentiles from n >= 20.
