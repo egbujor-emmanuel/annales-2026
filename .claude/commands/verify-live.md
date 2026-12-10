@@ -1,1 +1,0 @@
-Re-verify every live dependency listed in CLAUDE.md "Live-verified facts": API CORS preflight, screenshot CDN CORS, a deploy's screenshot_url, AI Gateway model ids used in netlify/functions, credits used (`netlify api listAccountsForUser`). Update the dates in CLAUDE.md.
