@@ -34,3 +34,6 @@ yarn-error.log*
 # Local agent tooling (kept on disk, not published)
 CLAUDE.md
 .claude/
+
+# The example file documents variables and holds no values; keep it tracked (this must come after .env.*).
+!.env.example

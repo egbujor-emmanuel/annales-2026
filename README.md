@@ -2,7 +2,7 @@
 
 **Every Netlify deploy is a dated, photographed version of your site. Annales plays your year back from them.**
 
-[Live app](https://annales-app.netlify.app), [Walkthrough video (2 min)](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1), [Deck](deck/annales-deck.pdf), [Judges, start here](https://annales-app.netlify.app/judges), [How it works](https://annales-app.netlify.app/how), [Write-up](docs/WRITEUP.md), [Threat model](THREAT_MODEL.md)
+[Live app](https://annales-app.netlify.app), [Walkthrough video (2 min)](https://github.com/egbujor-emmanuel/annales-2026/releases/tag/submission-v1), [Deck](deck/annales-deck.pdf), [Judges, start here](https://annales-app.netlify.app/judges), [How it works](https://annales-app.netlify.app/how), [Write-up](docs/WRITEUP.md), [Threat model](THREAT_MODEL.md), [License: MIT](LICENSE)
 
 You shipped all year. Every time you did, Netlify kept that version of your site at its own address and took a screenshot of it. Almost nobody ever looks at them. Every other year-in-review asks you to type your year in or reads a GitHub username; Annales reads the record Netlify already keeps and plays it back as a short film: your sites, the redesigns it finds by pixel, every day you shipped and the builds that broke.
 
@@ -97,3 +97,7 @@ Browser (React 19, GSAP + ScrollTrigger, Lenis)
 | [`scripts/`](scripts) | Fixture recording, the public-sites bake, evidence checks, brand and deck export |
 | [`video/`](video), [`deck/`](deck), [`docs/`](docs) | The submission package, as code |
 | [PRD.md](PRD.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [THREAT_MODEL.md](THREAT_MODEL.md), [REPRODUCE.md](REPRODUCE.md), [JUDGES.md](JUDGES.md), [SUBMISSION.md](SUBMISSION.md) | Product spec, design tokens, invariants and their tests, the clean-clone gate, the judges' five-minute path, and the form answers |
+
+## License
+
+The code is [MIT](LICENSE). The deck uses Newsreader and Public Sans under the SIL Open Font License 1.1 (licences in [`deck/fonts/`](deck/fonts)). Screenshots of public sites in the film and the deck are those sites' own Netlify deploy screenshots, shown as part of their public deploy history.

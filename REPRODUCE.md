@@ -43,3 +43,11 @@ node scripts/record-fixtures.mjs      # e2e fixtures; strips names and emails
 ```
 
 Both read through `netlify api`, using the CLI's own login.
+
+## Deploy your own copy
+
+1. Create a Netlify project from this repo on a credit-based plan. Netlify Database is provisioned because `@netlify/database` is a dependency, and the migrations in `netlify/database/migrations` apply on deploy. AI Gateway turns on after the first production deploy and sets `OPENAI_BASE_URL` and its key for the functions by itself.
+2. Set `COHORT_SALT` in the project's environment variables to a long random string. Counts in the comparison are stored under a hash salted with it; without it, `/api/cohort` answers 503. Optionally set `AI_CEILING_MICRO_USD` (default `300000`, which is $0.30) to change the AI spend ceiling.
+3. Register a Netlify OAuth application (User settings, Applications, OAuth) with the redirect URI `https://<your-site>/year`, and add your origin and its client id to `CLIENTS` in `src/lib/config.ts`. Netlify accepts exactly one redirect URI per application.
+
+`.env.example` lists the same variables.
